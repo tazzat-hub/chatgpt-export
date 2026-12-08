@@ -11,7 +11,8 @@ for (const { body } of Object.values(JSON.parse(fs.readFileSync(process.argv[2],
     if (!dil?.code || m.recipient !== 'all') continue;
     const text = m.content.parts.filter((p) => typeof p === 'string').join('\n');
     const segs = splitSource(text).filter((s) => s.kind === 'ui');
-    const items = uiItems(buildTree(dil));
+    let items; try { items = uiItems(buildTree(dil)); } catch (e) { console.log(`
+=== ${m.id} buildTree failed: ${e.message}`); continue; }
     if (segs.length === items.length || shown >= max) continue;
     shown++;
     console.log(`\n=== ${body.title} ${m.id}: segments ${segs.length}, items ${items.length}`);

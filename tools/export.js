@@ -5,9 +5,12 @@
 //   raw.json: { "<conversationId>": { "status": 200, "body": <payload> } }
 // File downloads happen in the extension; here files/ paths are planned and listed in manifest.json.
 const fs = require('fs');
+// Relative path for a Markdown link: URL-encoded, parentheses too (file names like "image(1).png").
+const mdPath = (p) => encodeURI(p).replace(/[()]/g, (c) => (c === '(' ? '%28' : '%29'));
 const path = require('path');
-const { sourceToAgentMarkdown, splitSource } = require('./source-md');
-const { buildTree, uiItems, hasHandlers, findSvgs, svgString } = require('./dil-node');
+const { sourceToAgentMarkdown, splitSource, moduleDeclarations } = require('./source-md');
+const { treeText, buildTree, uiItems, pairItems, withModules, resolvedNames, hasHandlers, findSvgs, svgString } = require('./dil-node');
+const { makeResolver, resolvedCalls } = require('./resolve');
 
 const root = path.resolve(__dirname, '..');
 const asset = (f) => fs.readFileSync(path.join(root, 'renderer', f), 'utf8');
@@ -15,12 +18,49 @@ const INLINE_OUTPUT_LIMIT = 4000; // longer tool inputs/outputs go to tool-outpu
 const INLINE_UI_LIMIT = 1500; // UI code up to this size is also inlined in chat.md
 const INLINE_WRITING_LIMIT = 3000; // longer writing blocks go to writing/
 
-function standaloneHtml(title, block) {
+// Libraries embedded only when a chat needs them: Lucide icons (only the ones used) and Temml (LaTeX → MathML).
+const LUCIDE_DIR = path.join(root, 'node_modules', 'lucide-static', 'icons');
+const LUCIDE = fs.existsSync(LUCIDE_DIR) ? new Set(fs.readdirSync(LUCIDE_DIR).map((f) => f.replace(/\.svg$/, ''))) : new Set();
+const iconBody = (name) => fs.readFileSync(path.join(LUCIDE_DIR, `${name}.svg`), 'utf8').replace(/<!--[\s\S]*?-->/g, '').replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '').replace(/\s*\n\s*/g, '');
+function libsFor(blocks, markdownTexts) {
+  const icons = {};
+  for (const b of blocks) {
+    const strings = [...JSON.stringify(b.constants || {}).matchAll(/"([a-z0-9-]+)"/g), ...b.code.matchAll(/"([a-z0-9-]+)"/g)].map((m) => m[1]);
+    for (const s of strings) if (LUCIDE.has(s) && !icons[s]) icons[s] = iconBody(s);
+  }
+  const hasMath = blocks.some((b) => /__dil\.jsx\("math",\{"(?!key":"cdw:)/.test(b.code)) /* not the widget-fallback branch */ || markdownTexts.some((t) => /\$\$|\\\(|\\\[/.test(t));
+  let out = Object.keys(icons).length ? `<script>window.DIL_ICONS=${safeJson(icons)};</script>` : '';
+  if (hasMath) out += `<script>${fs.readFileSync(path.join(root, 'node_modules', 'temml', 'dist', 'temml.min.js'), 'utf8')}</script>`;
+  const hasCode = blocks.some((b) => Object.values(b.widgets || {}).some((w) => w.category === 'code_block')) || markdownTexts.some((t) => /^\s*```/m.test(t));
+  if (hasCode) {
+    const hl = path.join(root, 'node_modules', '@highlightjs', 'cdn-assets');
+    // dark colours by default, light colours scoped to the light theme (explicit or from the system)
+    const scope = (css, pre) => css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/([^{}]+)\{/g, (m, sel) => `${sel.split(',').map((x) => `${pre} ${x.trim()}`).join(',')}{`);
+    const light = fs.readFileSync(path.join(hl, 'styles', 'github.min.css'), 'utf8');
+    out += `<style>${fs.readFileSync(path.join(hl, 'styles', 'github-dark.min.css'), 'utf8')} ${scope(light, 'html[data-theme=light]')} @media (prefers-color-scheme: light){${scope(light, 'html:not([data-theme])')}} .hljs{background:transparent!important;padding:0}</style><script>${fs.readFileSync(path.join(hl, 'highlight.min.js'), 'utf8')}</script>`;
+  }
+  return out;
+}
+
+function standaloneHtml(title, block, libs = '') {
+  // asset paths are relative to the chat folder; this file lives in ui/
+  const assets = Object.fromEntries(Object.entries(block.assets || {}).map(([u, p]) => [u, `../${p}`]));
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>${title.replace(/</g, '&lt;')}</title><style>${asset('viewer.css')}</style></head>
 <body><main><div class="msg-body" id="root"></div></main>
-<script>${asset('runtime.js')}</script>
-<script>window.mountDilBlock(document.getElementById('root'), ${safeJson(block)});</script>
+${libs}<script>${asset('runtime.js')}</script>
+<script>window.mountDilBlock(document.getElementById('root'), ${safeJson({ ...block, assets })});</script>
+</body></html>`;
+}
+
+// An app block (HTML/JS app GPT wrote) as its own page, with the same globals ChatGPT provides.
+function appHtml(data) {
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${String(data?.title || 'App').replace(/</g, '&lt;')}</title>
+<script>globalThis.__bindings={};globalThis.__effect=function(f){try{f()}catch(e){console.error(e)}};</script>
+</head><body>
+${data?.content || ''}
 </body></html>`;
 }
 
@@ -53,19 +93,33 @@ const textOf = (m) => {
   return c.text ?? c.result ?? '';
 };
 
+const TOOL_LABELS = { 'web.run': 'Web search', web: 'Web search', browser: 'Browser', python: 'Python', 'container.exec': 'Shell' };
 function toolName(m) {
   const sdk = m.metadata?.chatgpt_sdk;
   if (sdk?.resource_name) return sdk.resource_name.replace(/_/, ' · ');
-  return m.recipient;
+  return TOOL_LABELS[m.recipient] || m.recipient;
+}
+
+// Search results attached to a web tool result: one line per page.
+function searchResultsText(m) {
+  const groups = m.metadata?.search_result_groups || [];
+  const lines = groups.flatMap((g) => (g.entries || []).map((e) => `- ${(e.title || g.domain || '').replace(/\s+/g, ' ').trim()} — ${e.url}`));
+  return lines.length ? `${lines.length} results:\n${lines.join('\n')}` : '';
 }
 
 function exportConversation(outDir, id, body) {
   const dir = path.join(outDir, `${slug(body.title)}_${id.slice(0, 8)}`);
   for (const d of ['tool-outputs', 'ui', 'writing']) fs.mkdirSync(path.join(dir, d), { recursive: true });
-  const stats = { ui: 0, uiInteractive: 0, uiHtml: 0, svg: 0, writing: 0, writingFiles: 0, unmatched: 0 };
+  const stats = { ui: 0, uiInteractive: 0, uiHtml: 0, svg: 0, apps: 0, images: 0, writing: 0, writingFiles: 0, hidden: 0, unmatched: 0, repairedModules: 0, buildErrors: [] };
+  const dilBlocks = []; // every DIL block, for choosing embedded libraries
+  const deferred = []; // standalone files written once libraries are known
   let answerNo = 0;
   fs.writeFileSync(path.join(dir, 'conversation.json'), JSON.stringify(body));
 
+  // Files already downloaded into this folder (tools/downloads.js save): key → { status, path, mime }
+  const dlPath = path.join(dir, 'downloads.json');
+  const dl = fs.existsSync(dlPath) ? JSON.parse(fs.readFileSync(dlPath, 'utf8')) : {};
+  const applyDl = (rec, key) => { const d = dl[key]; if (d?.status === 'downloaded') Object.assign(rec, { status: 'downloaded', path: d.path, mime_type: rec.mime_type || d.mime, size: rec.size ?? d.size }); else if (d?.status === 'failed') Object.assign(rec, { status: 'failed', error: d.error }); return rec; };
   const files = new Map(); // file id → planned file record
   const usedNames = new Set();
   const planFile = (fileId, name, extra) => {
@@ -73,28 +127,58 @@ function exportConversation(outDir, id, body) {
     let n = safeName(name || fileId);
     if (usedNames.has(n)) n = `${fileId.slice(-8)}_${n}`;
     usedNames.add(n);
-    const rec = { id: fileId, name, path: `files/${n}`, status: 'pending_download', ...extra };
+    const rec = applyDl({ id: fileId, name, path: `files/${n}`, status: 'pending_download', ...extra }, fileId);
     files.set(fileId, rec);
     return rec;
   };
   const generated = new Map();
   const planGenerated = (sandboxPath, messageId) => {
-    if (!generated.has(sandboxPath)) generated.set(sandboxPath, { sandbox_path: sandboxPath, message_id: messageId, path: `files/generated/${safeName(path.posix.basename(sandboxPath))}`, status: 'pending_download' });
+    if (!generated.has(sandboxPath)) generated.set(sandboxPath, applyDl({ sandbox_path: sandboxPath, message_id: messageId, path: `files/generated/${safeName(path.posix.basename(sandboxPath))}`, status: 'pending_download' }, `sandbox:${messageId}:${sandboxPath}`));
     return generated.get(sandboxPath).path;
   };
+  // Images ChatGPT found on the web (AsyncImage): content_url → files/web/<answer>-<n>.jpg
+  const webImages = new Map();
+  const planWebImage = (url, info) => {
+    if (!webImages.has(url)) webImages.set(url, applyDl({ url, path: `files/web/${info.answer}-${[...webImages.values()].filter((w) => w.answer === info.answer).length + 1}.jpg`, status: 'pending_download', ...info }, url));
+    return webImages.get(url).path;
+  };
+  // Image parts (sediment://file_… pointers) in tool messages: generated images, python charts, page renders
+  const imageParts = (m) => [
+    ...(m.content.parts || []).filter((p) => p?.content_type === 'image_asset_pointer').map((p) => ({ pointer: p.asset_pointer, width: p.width, height: p.height, size: p.size_bytes, mime: p.mime_type })),
+    ...(m.metadata?.aggregate_result?.messages || []).filter((x) => x.message_type === 'image' && x.image_url).map((x) => ({ pointer: x.image_url, width: x.width, height: x.height })),
+  ];
+  const pointerId = (ptr) => { const f = /(file[_-][\w-]+)/.exec(ptr); return f && !ptr.includes('#') ? f[1] : ptr.replace(/^\w+:\/\//, ''); };
   const rewriteSandbox = (text, mid) => text.replace(/sandbox:(\/mnt\/data\/[^)\s"'\]]+)/g, (_, p) => planGenerated(decodeURI(p), mid));
 
   const chat = { title: body.title, url: `https://chatgpt.com/c/${id}`, created: iso(body.create_time), exported: new Date().toISOString().slice(0, 10), turns: [] };
-  const md = [`# ${body.title}`, '', `Source: https://chatgpt.com/c/${id}`, `Created: ${iso(body.create_time)} · Updated: ${iso(body.update_time)}`, '',
+  let md = [`# ${body.title}`, '', `Source: https://chatgpt.com/c/${id}`, `Created: ${iso(body.create_time)} · Updated: ${iso(body.update_time)}`, '',
     'Files referenced below are relative to this folder. Interactive UI elements are given as their ChatGPT source code in `chatgpt-ui` blocks; open chat.html to use them.', ''];
-  let turn = null, work = null, toolNo = 0, pendingTool = null;
-  const ensureAssistant = () => { if (!turn || turn.role !== 'assistant') { turn = { role: 'assistant', parts: [] }; chat.turns.push(turn); md.push('## ChatGPT', ''); } return turn; };
+  let turn = null, work = null, toolNo = 0, pendingTool = null, lastAnswerText = '', turnsOut = chat.turns, curMsg = null;
+  const ensureAssistant = () => { if (!turn || turn.role !== 'assistant') { turn = { role: 'assistant', id: curMsg?.id, parts: [] }; turnsOut.push(turn); md.push('## ChatGPT', ''); } return turn; };
   const ensureWork = () => { ensureAssistant(); if (!work) { work = { kind: 'work', items: [] }; turn.parts.push(work); } return work; };
 
-  for (const m of activePath(body)) {
+  // Forks on the active path: a message with several children (edited prompt, regenerated answer).
+  const pathIds = []; for (let x = body.current_node; x; x = body.mapping[x]?.parent) pathIds.unshift(x);
+  const forkNote = new Map(); // active child id → note for chat.md
+  pathIds.forEach((x, i) => { const kids = body.mapping[x].children; if (kids.length > 1 && pathIds[i + 1]) forkNote.set(pathIds[i + 1], { n: kids.length, k: kids.indexOf(pathIds[i + 1]) + 1 }); });
+
+  const walk = (messages) => { for (const m of messages) {
+    curMsg = m;
+    if (forkNote.has(m.id) && turnsOut === chat.turns) { const fk = forkNote.get(m.id); md.push(`> _Branch point: this is version ${fk.k} of ${fk.n} (you edited the message or regenerated the answer). The other versions are under “Other versions” at the end._`, ''); }
     const role = m.author.role;
     const ct = m.content.content_type;
-    if (role === 'system' || m.metadata?.is_visually_hidden_from_conversation) continue;
+    if (role === 'system') continue;
+    if (m.metadata?.is_visually_hidden_from_conversation) {
+      // Hidden assistant text (e.g. a sources footnote with extra tables) is still context: keep it, marked.
+      const t = role === 'assistant' && ct === 'text' && m.recipient === 'all' ? textOf(m).trim() : '';
+      if (t && !lastAnswerText.includes(t.slice(0, 200))) {
+        ensureAssistant();
+        stats.hidden++;
+        turn.parts.push({ kind: 'hidden', markdown: rewriteSandbox(t, m.id), label: m.metadata?.content_references?.some((r) => r.type === 'sources_footnote') ? 'Sources note' : 'Hidden part' });
+        md.push('> _ChatGPT did not show the following part of the answer in the chat (hidden message):_', '', rewriteSandbox(t, m.id), '');
+      }
+      continue;
+    }
 
     if (role === 'user') {
       work = null;
@@ -112,11 +196,11 @@ function exportConversation(outDir, id, body) {
         }
       }
       const text = textOf(m);
-      turn = { role: 'user', time: iso(m.create_time), text, attachments };
-      chat.turns.push(turn);
+      turn = { role: 'user', id: m.id, time: iso(m.create_time), text, attachments };
+      turnsOut.push(turn);
       md.push(`## You · ${iso(m.create_time)}`, '');
       if (text) md.push(text, '');
-      for (const a of attachments) md.push(a.isImage ? `![${a.name}](${encodeURI(a.path)})` : `- Attached file: [${a.name}](${encodeURI(a.path)})${a.bigPaste ? ' — long text you pasted, saved as a file' : ''}${a.size ? ` (${a.size} bytes)` : ''}`);
+      for (const a of attachments) md.push(a.isImage ? `![${a.name}](${mdPath(a.path)})` : `- Attached file: [${a.name}](${mdPath(a.path)})${a.bigPaste ? ' — long text you pasted, saved as a file' : ''}${a.size ? ` (${a.size} bytes)` : ''}`);
       if (attachments.length) md.push('');
       continue;
     }
@@ -135,18 +219,61 @@ function exportConversation(outDir, id, body) {
       pendingTool = { kind: 'tool', name: toolName(m), input: textOf(m), n: toolNo };
       ensureWork().items.push(pendingTool);
       md.push(`### Tool call ${toolNo}: ${pendingTool.name}`, '');
+      if (!pendingTool.input.trim()) continue;
       if (pendingTool.input.length > INLINE_OUTPUT_LIMIT) {
         const p = `tool-outputs/${String(toolNo).padStart(3, '0')}-${safeName(pendingTool.name)}.input.txt`;
         fs.writeFileSync(path.join(dir, p), pendingTool.input);
-        md.push(`Input (${pendingTool.input.length} chars): [${p}](${encodeURI(p)})`, '');
+        md.push(`Input (${pendingTool.input.length} chars): [${p}](${mdPath(p)})`, '');
       } else md.push(fence(m.content.language && m.content.language !== 'unknown' ? m.content.language : '', pendingTool.input), '');
       continue;
     }
 
     if (role === 'tool') {
+      // Interactive dataframes / charts from python (ChatGPT renders them from a data file).
+      for (const v of m.metadata?.ada_visualizations || []) {
+        if (!v.file_id) continue;
+        const f = planFile(v.file_id, `${slug(v.title || v.type)}.${v.type === 'table' ? 'csv' : 'json'}`, { message_id: m.id, kind: `python_${v.type}`, title: v.title, chart_type: v.chart_type });
+        ensureAssistant();
+        const local = f.status === 'downloaded' ? path.join(dir, f.path) : null;
+        const data = local && fs.statSync(local).size < 512 * 1024 ? fs.readFileSync(local, 'utf8') : null;
+        turn.parts.push({ kind: 'dataviz', vizType: v.type, title: v.title, path: f.path, data });
+        md.push(`**${v.type === 'table' ? 'Interactive table' : 'Interactive chart'}: ${v.title || ''}** — data: [${f.path}](${mdPath(f.path)})`, '');
+      }
+      const imgs = imageParts(m);
+      if (imgs.length) {
+        // Image generation and python charts show in the answer itself; other tool images (e.g. PDF
+        // page renders from reading a file) stay in the work log.
+        const visible = m.metadata?.image_gen_title != null || m.content.content_type === 'execution_output' || imgs.some((i) => /^sediment:\/\/file_/.test(i.pointer) && m.author.name !== 'api_tool');
+        const title = m.metadata?.image_gen_title || (m.content.content_type === 'execution_output' ? 'Chart from Python' : 'Tool image');
+        imgs.forEach((im, i) => {
+          // A page render of an uploaded document (pointer "…#file_x#p_0…"): point to the document itself.
+          const docId = /#(file[_-][\w-]+)#/.exec(im.pointer)?.[1];
+          if (docId && files.has(docId)) {
+            const doc = files.get(docId); const page = /#p_(\d+)/.exec(im.pointer)?.[1];
+            const target = ensureWork().items.at(-1)?.kind === 'tool' ? work.items.at(-1) : null;
+            if (target) target.output = `${target.output ? target.output + '\n' : ''}Viewed page ${Number(page ?? 0) + 1} of ${doc.name}`;
+            md.push(`Tool viewed page ${Number(page ?? 0) + 1} of [${doc.name}](${mdPath(doc.path)})`, '');
+            return;
+          }
+          const fid = pointerId(im.pointer);
+          const ext = /png/.test(im.mime || '') ? 'png' : /\.jpe?g$/.test(im.pointer) ? 'jpg' : 'png';
+          const f = planFile(fid, `${slug(title)}${imgs.length > 1 ? '-' + (i + 1) : ''}.${ext}`, { size: im.size, width: im.width, height: im.height, message_id: m.id, kind: visible ? 'generated_image' : 'tool_image', asset_pointer: im.pointer });
+          stats.images++;
+          if (visible) {
+            ensureAssistant();
+            turn.parts.push({ kind: 'image', path: f.path, alt: title, width: im.width, height: im.height });
+            md.push(`![${title}](${mdPath(f.path)})`, '');
+          } else {
+            const target = ensureWork().items.at(-1)?.kind === 'tool' ? work.items.at(-1) : null;
+            if (target) (target.images ||= []).push(f.path);
+            md.push(`Tool image: [${path.posix.basename(f.path)}](${mdPath(f.path)})`, '');
+          }
+        });
+        if (m.metadata?.image_gen_title != null && !textOf(m).trim()) { pendingTool = null; continue; }
+      }
       const out = m.metadata?.chatgpt_sdk?.tool_response_metadata?.call_tool_result
         ? JSON.stringify(m.metadata.chatgpt_sdk.tool_response_metadata.call_tool_result, null, 2)
-        : textOf(m);
+        : textOf(m) || searchResultsText(m);
       const target = pendingTool && !pendingTool.output ? pendingTool : (ensureWork(), work.items.push({ kind: 'tool', name: m.author.name || 'tool', n: ++toolNo }), work.items[work.items.length - 1]);
       if (!out) continue;
       if (out.length > INLINE_OUTPUT_LIMIT) {
@@ -154,47 +281,76 @@ function exportConversation(outDir, id, body) {
         fs.writeFileSync(path.join(dir, p), out);
         target.output = out.slice(0, 1500) + '\n…';
         target.outputPath = p;
-        md.push(`Output (${out.length} chars): [${p}](${encodeURI(p)})`, '');
+        md.push(`Output (${out.length} chars): [${p}](${mdPath(p)})`, '');
       } else {
         target.output = out;
         md.push('Output:', '', fence('', out), '');
       }
-      for (const a of m.metadata?.attachments || []) md.push(`- Tool file: [${a.name}](${encodeURI(planFile(a.id, path.posix.basename(a.name), { mime_type: a.mime_type, size: a.size, message_id: m.id, kind: 'tool' }).path)})`);
+      for (const a of m.metadata?.attachments || []) md.push(`- Tool file: [${a.name}](${mdPath(planFile(a.id, path.posix.basename(a.name), { mime_type: a.mime_type, size: a.size, message_id: m.id, kind: 'tool' }).path)})`);
       continue;
     }
 
     if (role === 'assistant' && ct === 'text') {
       const text = rewriteSandbox(textOf(m), m.id);
       if (!text.trim()) continue;
+      lastAnswerText = text;
       ensureAssistant();
       work = null;
-      const dil = m.metadata?.model_dil_v2;
+      const dil = m.metadata?.model_dil_v2 && withModules(m.metadata.model_dil_v2, moduleDeclarations(text));
       if (!dil?.code) { turn.parts.push({ kind: 'answer', markdown: text }); md.push(text, ''); continue; }
 
       const nnn = String(++answerNo).padStart(3, '0');
-      const block = { code: dil.code, constants: dil.constants, appData: dil.appData, widgets: widgetsFor(m) };
+      const widgets = widgetsFor(m);
+      const block = { code: dil.code, constants: dil.constants, appData: dil.appData, widgets, components: resolvedNames(dil), assets: {} };
+      dilBlocks.push(block);
+      for (const c of resolvedCalls(dil)) if (c.name === 'FileCite' && files.has(c.state?.file_id)) (block.fileLinks ||= {})[c.state.file_id] = files.get(c.state.file_id).path;
       turn.parts.push({ kind: 'answer', dil: block, markdown: dil.fallbackMarkdown });
+      if (dil.modulesRepaired) stats.repairedModules += dil.modulesRepaired;
 
-      // Pair source UI segments with rendered top-level items (same order) for per-element files.
+      // Pair source UI segments with rendered items for per-element files.
       let items = [];
-      try { items = uiItems(buildTree(dil)); } catch { items = []; }
-      const segCount = splitSource(text).filter((s) => s.kind === 'ui').length;
-      const paired = items.length === segCount;
-      if (!paired && segCount) stats.unmatched++;
+      try { items = uiItems(buildTree(dil)); } catch (e) { stats.buildErrors.push(`${m.id}: ${e.message}`); }
+      const pairs = pairItems(splitSource(text).filter((s) => s.kind === 'ui'), items);
+      stats.unmatched += pairs.filter((p) => !p).length;
+
+      // Server components → Markdown with real URLs; web images planned as local files.
+      const resolver = makeResolver(dil, {
+        planWebImage: (url, info) => { const p = planWebImage(url, { ...info, message_id: m.id, answer: nnn }); block.assets[url] = p; return p; },
+        fileById: (fid) => files.get(fid)?.path,
+        widgets: Object.values(widgets),
+        writeJson: (name, data) => { const f = `ui/${nnn}-${safeName(name)}.json`; fs.writeFileSync(path.join(dir, f), JSON.stringify(data, null, 2)); return f; },
+      });
+      // GPT-written HTML apps (app blocks), in widget order: one standalone file each.
+      const apps = Object.entries(widgets).filter(([, w]) => w.category === 'app_block');
+      apps.forEach(([, w], i) => {
+        const f = `ui/${nnn}-app-${i + 1}.html`;
+        fs.writeFileSync(path.join(dir, f), appHtml(w.data));
+        w.file = f; stats.apps++;
+      });
+      let appNo = 0;
+      const appLine = (w) => `**App ${w.file.replace(/^ui\/|\.html$/g, '')}** (HTML/JS app GPT wrote${w.data?.title ? `: “${w.data.title}”` : ''}) — open/code: [${w.file}](${w.file})`;
 
       md.push(sourceToAgentMarkdown(text, {
+        onMd: (t) => resolver.markdown(t),
+        onApp: (seg) => {
+          const w = apps[appNo++]?.[1];
+          return w ? appLine(w) : fence('html', seg.text.trim());
+        },
         onUi: (seg, k) => {
           const base = `ui/${nnn}-${k}`;
           const code = seg.text.trim();
           fs.writeFileSync(path.join(dir, `${base}.chatgpt-ui.txt`), code);
           stats.ui++;
-          const item = paired ? items[k - 1] : null;
+          const item = pairs[k - 1];
           const interactive = item ? hasHandlers(item.node) : /on(Click|Change|Submit)=|DIL\.useState/.test(code);
           if (interactive) stats.uiInteractive++;
           const links = [`code: [${base}.chatgpt-ui.txt](${base}.chatgpt-ui.txt)`];
-          const extra = [];
+          const extra = resolver.uiExtras(code);
+          // app blocks nested in this element
+          for (let n = (code.match(/<AppBlock\b/g) || []).length; n > 0; n--) { const w = apps[appNo++]?.[1]; if (w) extra.push(appLine(w)); }
           if (item) {
-            fs.writeFileSync(path.join(dir, `${base}.html`), standaloneHtml(`${body.title} · UI ${nnn}-${k}`, { ...block, only: item.index }));
+            const only = item.index;
+            deferred.push((libs) => fs.writeFileSync(path.join(dir, `${base}.html`), standaloneHtml(`${body.title} · UI ${nnn}-${k}`, { ...block, only }, libs)));
             stats.uiHtml++;
             links.push(`open: [${base}.html](${base}.html)`);
             findSvgs(item.node).forEach((svg, i, all) => {
@@ -205,7 +361,9 @@ function exportConversation(outDir, id, body) {
             });
           }
           const head = `**UI element ${nnn}-${k}** (${item?.node.tag || 'markup'}${interactive ? ', interactive' : ''}) — ${links.join(' · ')}`;
-          return [head, ...extra, code.length <= INLINE_UI_LIMIT ? fence('chatgpt-ui', code) : ''].filter(Boolean).join('\n\n');
+          const shows = item ? treeText(item.node) : '';
+          const showsMd = shows ? `Shows (initial state):\n\n${shows.split('\n').map((l) => `> ${l}`).join('\n')}` : '';
+          return [head, showsMd, ...extra, code.length <= INLINE_UI_LIMIT ? fence('chatgpt-ui', code) : ''].filter(Boolean).join('\n\n');
         },
         onWriting: (seg, k) => {
           stats.writing++;
@@ -219,13 +377,45 @@ function exportConversation(outDir, id, body) {
       }), '');
       continue;
     }
-  }
+  } };
+  walk(activePath(body));
 
+  // Other versions: each non-active child of a fork, followed down its latest replies.
+  chat.versions = [];
+  const versionsMd = [];
+  pathIds.forEach((forkId, i) => {
+    const kids = body.mapping[forkId].children; const activeKid = pathIds[i + 1];
+    if (kids.length < 2 || !activeKid) return;
+    const versions = kids.map((kid) => {
+      if (kid === activeKid) return { active: true };
+      const msgs = []; for (let x = kid; x; x = body.mapping[x].children.at(-1)) { const mm = body.mapping[x]?.message; if (mm) msgs.push(mm); }
+      const keep = { md, turnsOut };
+      md = []; turnsOut = []; turn = null; work = null; pendingTool = null;
+      walk(msgs);
+      const v = { turns: turnsOut, md, time: iso(msgs[0]?.create_time) };
+      md = keep.md; turnsOut = keep.turnsOut; turn = null; work = null; pendingTool = null;
+      return v;
+    }).filter((v) => v.active || v.turns.length);
+    if (versions.length < 2) return;
+    // first turn of the active branch at this fork
+    const ids = pathIds.slice(i + 1);
+    const at = chat.turns.findIndex((t) => ids.includes(t.id));
+    if (at < 0) return;
+    chat.versions.push({ at, versions: versions.map((v) => (v.active ? { active: true } : { turns: v.turns, time: v.time })) });
+    versions.forEach((v, k) => {
+      if (v.active) return;
+      versionsMd.push(`### Version ${k + 1} of ${versions.length} at turn ${at + 1} (${v.time})`, '', ...v.md.map((l) => l.replace(/^(#{2,4}) /, '$1## ')), '');
+    });
+  });
+  if (versionsMd.length) md.push('---', '', '## Other versions', '', 'ChatGPT keeps every version of an edited message or regenerated answer. The transcript above follows the version that was open; these are the others.', '', ...versionsMd);
+
+  const libs = libsFor(dilBlocks, chat.turns.flatMap((t) => (t.parts || []).filter((p) => !p.dil && p.markdown).map((p) => p.markdown)));
+  deferred.forEach((write) => write(libs));
   const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${chat.title.replace(/</g, '&lt;')}</title><style>${asset('viewer.css')}</style></head>
 <body><main class="chat" id="root"></main>
-<script>${asset('markdown.js')}</script>
+${libs}<script>${asset('markdown.js')}</script>
 <script>${asset('runtime.js')}</script>
 <script>${asset('chat.js')}</script>
 <script>window.CHAT = ${safeJson(chat)};</script>
@@ -233,9 +423,9 @@ function exportConversation(outDir, id, body) {
 </body></html>`;
   fs.writeFileSync(path.join(dir, 'chat.html'), html);
   fs.writeFileSync(path.join(dir, 'chat.md'), md.join('\n'));
-  const manifest = { conversation_id: id, title: body.title, files: [...files.values()], generated_files: [...generated.values()], tool_outputs: toolNo };
+  const manifest = { conversation_id: id, title: body.title, files: [...files.values()], generated_files: [...generated.values()], web_images: [...webImages.values()], tool_outputs: toolNo };
   fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify(manifest, null, 2));
-  return { dir: path.basename(dir), turns: chat.turns.length, files: files.size, generated: generated.size, tools: toolNo, ...stats, htmlKB: Math.round(html.length / 1024), mdKB: Math.round(md.join('\n').length / 1024) };
+  return { dir: path.basename(dir), turns: chat.turns.length, files: files.size, generated: generated.size, webImages: webImages.size, tools: toolNo, ...stats, htmlKB: Math.round(html.length / 1024), mdKB: Math.round(md.join('\n').length / 1024) };
 }
 
 const [outDir, ...inputs] = process.argv.slice(2);

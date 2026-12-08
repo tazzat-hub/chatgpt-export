@@ -8,7 +8,13 @@ const vm = require('vm');
 const FRAG = '#fragment';
 const TEXT_TAGS = new Set(['text', 'title', 'caption', 'bold', 'italic', 'code', 'divider', 'spacer', 'table', 'list', 'math', 'blockquote', 'label', 'icon', 'badge']);
 
-function buildTree(dil) {
+// Server-resolved components (their data is in appData.opGenui.componentResults). The compiled code
+// wraps each use in __dilSafe, so a missing one silently renders nothing: always define every name
+// the message lists in requiredComponents.
+const RESOLVED = ['Link', 'AsyncImage', 'AsyncImageGroup', 'Cite', 'FileCite', 'MemoryCite', 'DisplayAutomation', 'Entity', 'StockChart'];
+const resolvedNames = (dil, extra = []) => [...new Set([...RESOLVED, ...(dil.requiredComponents || []), ...extra])].filter((n) => /^[A-Z][\w$]*$/.test(n));
+
+function buildTree(dil, { extraComponents = [] } = {}) {
   let tree = null;
   const results = dil.appData?.opGenui?.componentResults || {};
   const resolved = (name) => (props) => ({ tag: '@' + name, props: props || {}, children: [].concat(props?.children ?? []), state: results[props?.__resolutionId]?.state ?? null });
@@ -17,8 +23,9 @@ function buildTree(dil) {
     render: (n) => { tree = n; }, useConstants: () => dil.constants, useAppData: (sel) => sel(dil.appData || {}),
     useState: (init) => [typeof init === 'function' ? init() : init, () => {}], useMemo: (f) => f(), useEffect: () => {}, useRef: (v) => ({ current: v }),
   };
-  const sandbox = { __dil, DIL, GenUI: { copy() {}, sendMessage() {}, openUrl() {} } };
-  for (const n of ['Link', 'AsyncImage', 'AsyncImageGroup', 'Cite', 'FileCite', 'MemoryCite', 'DisplayAutomation']) sandbox[n] = resolved(n);
+  const noop = () => 0;
+  const sandbox = { __dil, DIL, GenUI: { copy() {}, sendMessage() {}, openUrl() {}, issueNewTurn() {} }, setTimeout: noop, setInterval: noop, clearTimeout: noop, clearInterval: noop, requestAnimationFrame: noop, cancelAnimationFrame: noop };
+  for (const n of resolvedNames(dil, extraComponents)) sandbox[n] = resolved(n);
   vm.runInContext(dil.code, vm.createContext(sandbox), { timeout: 2000 });
   return normalize(tree);
 }
@@ -33,18 +40,77 @@ function normalize(n) {
   return [node];
 }
 
-// Top-level positions (same order runtime.js uses for block.only) of elements that are UI,
-// i.e. not plain prose/tables that Markdown already represents.
-function uiItems(nodes) {
-  const items = [];
-  nodes.forEach((n, index) => {
-    if (typeof n === 'string' || TEXT_TAGS.has(n.tag) || n.tag.startsWith('@') || n.tag === '__chatgptClientDefinedWidget') return;
-    items.push({ index, node: n });
+// UI elements in document order, each with its path (child indexes from the top level, same
+// flattening runtime.js uses for block.only). Text-level nodes are skipped, but lists, tables and
+// quotes are searched, since GPT can place a widget inside a list item.
+const CONTAINERS = new Set(['list', 'list-item', 'table', 'table-row', 'table-cell', 'blockquote']);
+function uiItems(nodes, prefix = [], items = []) {
+  nodes.forEach((n, i) => {
+    if (typeof n === 'string' || n.tag.startsWith('@') || n.tag === '__chatgptClientDefinedWidget') return;
+    if (CONTAINERS.has(n.tag)) return uiItems(n.children, [...prefix, i], items);
+    if (TEXT_TAGS.has(n.tag)) return;
+    items.push({ index: prefix.length ? [...prefix, i] : i, node: n });
   });
   return items;
 }
 
-const hasHandlers = (n) => typeof n === 'object' && (Object.values(n.props).some((v) => typeof v === 'function') || n.children.some(hasHandlers));
+// Pair source UI segments with rendered items. Same count: by order. Otherwise align by root tag,
+// in order, skipping items that have no segment (e.g. elements GPT wrote inside Markdown).
+function pairItems(segs, items) {
+  if (segs.length === items.length) return segs.map((_, k) => items[k]);
+  let p = 0;
+  return segs.map((s) => {
+    const q = items.findIndex((it, x) => x >= p && it.node.tag === s.root);
+    if (q < 0) return null;
+    p = q + 1;
+    return items[q];
+  });
+}
+
+// Re-insert {@module} declarations that the compiled code references but does not define.
+function withModules(dil, decls) {
+  const missing = decls.filter((d) => {
+    const name = (d.code.match(/^(?:const|let|var|function\*?|class|async\s+function)\s+([\w$]+)/) || [])[1];
+    return !d.broken && name && !new RegExp(`(?:const|let|var|function|class)\\s+${name.replace(/\$/g, '\\$')}\\b`).test(dil.code);
+  });
+  if (!missing.length) return dil;
+  return { ...dil, code: missing.map((d) => d.code).join(';\n') + ';\n' + dil.code, modulesAdded: missing.length, modulesRepaired: missing.filter((d) => d.repaired).length };
+}
+
+// Visible text of an element in its initial state, one line per block, for agents to read
+// without running the code. SVG labels are included; control values are shown in brackets.
+const BLOCK = new Set(['card', 'box', 'col', 'grid', 'grid-item', 'title', 'text', 'caption', 'label', 'list-item', 'table-row', 'blockquote', 'divider', 'button', 'checkbox', 'radio', 'form', 'popover-content', 'carousel-item']);
+function treeText(node, max = 900) {
+  let out = '';
+  const walk = (n) => {
+    if (typeof n !== 'object') { out += n; return; }
+    const p = n.props;
+    if (BLOCK.has(n.tag)) out += '\n';
+    if (n.tag === 'table-cell') out += ' | ';
+    if (n.tag === 'row' && n.children.length) out += '\n';
+    if (n.tag === 'button') out += n.children.length && n.children.every((c) => c.tag === 'icon') ? `[${n.children.map((c) => c.props.name).join(' ')}` : '[';
+    if (n.tag === 'checkbox') out += p.checked ? '[x] ' : '[ ] ';
+    if (n.tag === 'slider') out += ` [slider ${p.min ?? 0}–${p.max ?? 100}: ${p.value}] `;
+    if (n.tag === 'input' || n.tag === 'textarea') out += ` [input: ${p.value || p.placeholder || ''}] `;
+    if (n.tag === 'select' || n.tag === 'segmented-control') out += ` [${n.tag}: ${(p.options || []).map((o) => (typeof o === 'object' ? o.label : o)).join(' / ')} = ${p.value}] `;
+    if (n.tag === 'math') out += ` $${p.value}$ `;
+    if (n.tag === '@Entity') out += n.state?.value || p.value || '';
+    if (n.tag === '@Link' && !n.children.length) out += n.state?.title || '';
+    if (n.tag === 'text' && n.children.every((c) => typeof c === 'string') && p.x != null) out += ' '; // svg label
+    n.children.forEach(walk);
+    if (n.tag === 'button') out += ']';
+    if (n.tag === 'row' && n.children.length) out += '\n';
+    if (n.tag === 'svg') out += '\n';
+    else if (n.tag === 'g' || n.tag === 'text') out += ' ';
+  };
+  walk(node);
+  const lines = out.split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter((l) => l && l !== '|');
+  let s = lines.join('\n');
+  if (s.length > max) s = s.slice(0, max).replace(/\n[^\n]*$/, '') + '\n…';
+  return s;
+}
+
+const hasHandlers =(n) => typeof n === 'object' && (Object.values(n.props).some((v) => typeof v === 'function') || n.children.some(hasHandlers));
 
 function findSvgs(n, out = []) {
   if (typeof n !== 'object') return out;
@@ -71,4 +137,4 @@ function svgString(node, { color = '#ececec', background = '#1e1e1e' } = {}) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${escAttr(p.viewBox || '0 0 100 100')}" width="${vb[2] * 2}" height="${vb[3] * 2}" fill="${escAttr(p.fill || 'currentColor')}" style="color:${color};background:${background};font-family:system-ui,sans-serif">${inner}</svg>`;
 }
 
-module.exports = { buildTree, uiItems, hasHandlers, findSvgs, svgString };
+module.exports = { treeText, resolvedNames, buildTree, uiItems, pairItems, withModules, hasHandlers, findSvgs, svgString };
