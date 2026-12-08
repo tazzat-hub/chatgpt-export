@@ -28,3 +28,12 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 button:disabled { opacity: .5; cursor: default; }
 #log { font-size: 12px; white-space: pre-wrap; max-height: 320px; overflow: auto; background: var(--card); padding: 10px; border-radius: 8px; }
 code { font-size: 13px; }
+#steps li.warn::before { content: "!"; color: #d98a00; font-weight: 700; }
+#steps li.skip::before { content: "–"; color: var(--muted); }
+.errorbox { border: 1px solid var(--bad); border-radius: 12px; padding: 14px 18px; background: color-mix(in srgb, var(--bad) 8%, var(--bg)); }
+.errorbox h2 { font-size: 17px; margin: 0 0 6px; color: var(--bad); }
+.errorbox p { margin: 0; }
+.error { color: var(--bad); }
+#pick { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+#pick select { font: inherit; padding: 6px 8px; border-radius: 8px; max-width: 100%; }
+#logbox .copylog { margin-top: 8px; font-size: 13px; padding: 4px 12px; }

@@ -122,3 +122,10 @@ html[data-theme=light] .d-card, html[data-theme=light] .d-writing { box-shadow:0
 .turn.user .version-pager { justify-content:flex-end; }
 .version-pager button { background:none; border:0; color:var(--fg2); cursor:pointer; font-size:16px; padding:0 6px; border-radius:6px; }
 .version-pager button:hover { background:var(--surface2); color:var(--fg); }
+.d-mermaid .d-row { gap:6px; align-items:center; }
+.d-mermaid .d-seg button { font-size:12px; padding:2px 10px; }
+.d-mermaid-view { overflow:auto; padding:8px 0 2px; text-align:center; }
+.d-mermaid-view svg { max-width:100%; height:auto; }
+.d-mermaid pre.d-pre { max-height:420px; }
+.d-block-error { margin-top:8px; padding:8px 12px; border-radius:10px; border:1px solid #d03a3a66; color:#e5484d; font-size:13px; }
+.d-math-block { text-align:center; margin:10px 0; overflow-x:auto; }

@@ -1,0 +1,380 @@
+{
+ "00000000-demo-4000-8000-000000000001": {
+  "status": 200,
+  "body": {
+   "title": "Lisbon trip on a budget (demo)",
+   "create_time": 1765000000,
+   "update_time": 1765000600,
+   "mapping": {
+    "client-created-root": {
+     "id": "client-created-root",
+     "message": null,
+     "parent": null,
+     "children": [
+      "msg-001"
+     ]
+    },
+    "msg-001": {
+     "id": "msg-001",
+     "message": {
+      "id": "msg-001",
+      "author": {
+       "role": "user",
+       "name": null,
+       "metadata": {}
+      },
+      "create_time": 1765000030,
+      "content": {
+       "content_type": "text",
+       "parts": [
+        "Help me plan a 3-day Lisbon trip on a budget. My notes are attached."
+       ]
+      },
+      "status": "finished_successfully",
+      "end_turn": null,
+      "weight": 1,
+      "metadata": {
+       "attachments": [
+        {
+         "id": "file-demo-notes",
+         "name": "Pasted text.txt",
+         "mime_type": "text/plain",
+         "size": 1180,
+         "is_big_paste": true
+        }
+       ]
+      },
+      "recipient": "all"
+     },
+     "parent": "client-created-root",
+     "children": [
+      "msg-002"
+     ]
+    },
+    "msg-002": {
+     "id": "msg-002",
+     "message": {
+      "id": "msg-002",
+      "author": {
+       "role": "assistant",
+       "name": null,
+       "metadata": {}
+      },
+      "create_time": 1765000060,
+      "content": {
+       "content_type": "thoughts",
+       "thoughts": [
+        {
+         "summary": "Estimating daily costs",
+         "content": "Hostel or budget hotel around €45 a night; food and transport €40–70 a day.",
+         "finished": true
+        }
+       ]
+      },
+      "status": "finished_successfully",
+      "end_turn": null,
+      "weight": 1,
+      "metadata": {},
+      "recipient": "all"
+     },
+     "parent": "msg-001",
+     "children": [
+      "msg-003"
+     ]
+    },
+    "msg-003": {
+     "id": "msg-003",
+     "message": {
+      "id": "msg-003",
+      "author": {
+       "role": "assistant",
+       "name": null,
+       "metadata": {}
+      },
+      "create_time": 1765000090,
+      "content": {
+       "content_type": "code",
+       "language": "python",
+       "text": "nights, hotel, daily = 3, 45, 60\nprint(f\"Total: €{nights * (hotel + daily)}\")"
+      },
+      "status": "finished_successfully",
+      "end_turn": null,
+      "weight": 1,
+      "metadata": {},
+      "recipient": "python"
+     },
+     "parent": "msg-002",
+     "children": [
+      "msg-004"
+     ]
+    },
+    "msg-004": {
+     "id": "msg-004",
+     "message": {
+      "id": "msg-004",
+      "author": {
+       "role": "tool",
+       "name": "python",
+       "metadata": {}
+      },
+      "create_time": 1765000120,
+      "content": {
+       "content_type": "execution_output",
+       "text": "Total: €315"
+      },
+      "status": "finished_successfully",
+      "end_turn": null,
+      "weight": 1,
+      "metadata": {},
+      "recipient": "all"
+     },
+     "parent": "msg-003",
+     "children": [
+      "msg-005"
+     ]
+    },
+    "msg-005": {
+     "id": "msg-005",
+     "message": {
+      "id": "msg-005",
+      "author": {
+       "role": "assistant",
+       "name": null,
+       "metadata": {}
+      },
+      "create_time": 1765000150,
+      "content": {
+       "content_type": "text",
+       "parts": [
+        "Here is an interactive budget. Change the nights and the daily spend.\n\n{@body const [nights,setNights]=DIL.useState(3)}\n{@body const [daily,setDaily]=DIL.useState(60)}\n<card gap={2}>\n  <title size=\"md\">Lisbon trip budget</title>\n  <row gap={2} align=\"center\">\n    <button variant=\"outline\" onClick={()=>setNights(v=>Math.max(1,v-1))}><icon name=\"minus\"/></button>\n    <text>{nights} nights</text>\n    <button variant=\"outline\" onClick={()=>setNights(v=>v+1)}><icon name=\"plus\"/></button>\n  </row>\n  <caption>Daily spend: €{daily}</caption>\n  <slider min={20} max={150} value={daily} onChange={setDaily}/>\n  <svg viewBox=\"0 0 300 12\" width=\"100%\" height=\"12px\" preserveAspectRatio=\"none\">\n    <rect width=\"300\" height=\"12\" rx=\"6\" fill=\"#888888\" opacity=\".15\"/>\n    <rect width={Math.min(300,nights*(daily+45)/4)} height=\"12\" rx=\"6\" fill=\"#10a37f\"/>\n  </svg>\n  <title size=\"2xl\" tabularNums={true}>€{nights*(daily+45)}</title>\n  <caption>Includes a €45/night budget hotel</caption>\n</card>\n\n### Where the money goes\n\n<Chart content={{\"chartType\":\"bar\",\"xKey\":\"item\",\"series\":[{\"dataKey\":\"eur\",\"label\":\"Euros per day\"}],\"data\":[{\"item\":\"Hotel\",\"eur\":45},{\"item\":\"Food\",\"eur\":32},{\"item\":\"Transport\",\"eur\":12},{\"item\":\"Museums\",\"eur\":16}]}}/>\n\nPrices are spring averages; Lisbon museums are free on Sunday mornings for residents only."
+       ]
+      },
+      "status": "finished_successfully",
+      "end_turn": null,
+      "weight": 1,
+      "metadata": {
+       "content_references": [
+        {
+         "type": "client_defined_widget",
+         "category": "visualization",
+         "data": {
+          "content": {
+           "chartType": "bar",
+           "xKey": "item",
+           "series": [
+            {
+             "dataKey": "eur",
+             "label": "Euros per day"
+            }
+           ],
+           "data": [
+            {
+             "item": "Hotel",
+             "eur": 45
+            },
+            {
+             "item": "Food",
+             "eur": 32
+            },
+            {
+             "item": "Transport",
+             "eur": 12
+            },
+            {
+             "item": "Museums",
+             "eur": 16
+            }
+           ]
+          },
+          "language": "recharts-json",
+          "widget_type": "charts_widget_v2"
+         }
+        }
+       ],
+       "model_dil_v2": {
+        "code": "function __dilSafe(evaluate,failureValue){try{return evaluate()}catch{return failureValue}}\n\nDIL.render(__dil.jsx(()=>{const __dilConstants=DIL.useConstants();const [nights,setNights]=DIL.useState(3,{key:\"nights\"})\nconst [daily,setDaily]=DIL.useState(60,{key:\"daily\"})\nreturn __dil.jsx(__dil.Fragment,null,__dil.jsx(\"text\",null,__dilConstants[\"0\"]),__dil.jsx(\"card\",{\"gap\":2},__dil.jsx(\"title\",{\"size\":\"md\"},__dilConstants[\"1\"]),__dil.jsx(\"row\",{\"gap\":2,\"align\":\"center\"},__dilSafe(()=>(__dil.jsx(\"button\",{\"variant\":\"outline\",\"onClick\":()=>setNights(v=>Math.max(1,v-1))},__dil.jsx(\"icon\",{\"name\":\"minus\"}))),null),__dil.jsx(\"text\",null,__dilSafe(()=>(nights),null),__dilConstants[\"2\"]),__dilSafe(()=>(__dil.jsx(\"button\",{\"variant\":\"outline\",\"onClick\":()=>setNights(v=>v+1)},__dil.jsx(\"icon\",{\"name\":\"plus\"}))),null)),__dil.jsx(\"caption\",null,__dilConstants[\"3\"],__dilSafe(()=>(daily),null)),__dilSafe(()=>(__dil.jsx(\"slider\",{\"min\":20,\"max\":150,\"value\":daily,\"onChange\":setDaily})),null),__dil.jsx(\"svg\",{\"viewBox\":__dilConstants[\"4\"],\"width\":__dilConstants[\"5\"],\"height\":__dilConstants[\"6\"],\"preserveAspectRatio\":__dilConstants[\"7\"]},__dil.jsx(\"rect\",{\"width\":__dilConstants[\"8\"],\"height\":__dilConstants[\"9\"],\"rx\":__dilConstants[\"10\"],\"fill\":__dilConstants[\"11\"],\"opacity\":__dilConstants[\"12\"]}),__dilSafe(()=>(__dil.jsx(\"rect\",{\"width\":Math.min(300,nights*(daily+45)/4),\"height\":__dilConstants[\"9\"],\"rx\":__dilConstants[\"10\"],\"fill\":__dilConstants[\"13\"]})),null)),__dil.jsx(\"title\",{\"size\":\"2xl\",\"tabularNums\":true},__dilConstants[\"14\"],__dilSafe(()=>(nights*(daily+45)),null)),__dil.jsx(\"caption\",null,__dilConstants[\"15\"])),__dil.jsx(\"title\",{\"size\":\"md\"},__dilConstants[\"16\"]),(__dilConstants[\"18\"]==null?__dil.jsx(\"__chatgptClientDefinedWidget\",{\"key\":\"cdw:0\",\"invocationId\":__dilConstants[\"17\"]}):null),__dil.jsx(\"text\",null,__dilConstants[\"19\"]))\n},null))",
+        "constants": {
+         "0": "Here is an interactive budget. Change the nights and the daily spend.",
+         "1": "Lisbon trip budget",
+         "2": " nights",
+         "3": "Daily spend: €",
+         "4": "0 0 300 12",
+         "5": "100%",
+         "6": "12px",
+         "7": "none",
+         "8": "300",
+         "9": "12",
+         "10": "6",
+         "11": "#888888",
+         "12": ".15",
+         "13": "#10a37f",
+         "14": "€",
+         "15": "Includes a €45/night budget hotel",
+         "16": "Where the money goes",
+         "17": "chart-1",
+         "18": null,
+         "19": "Prices are spring averages; Lisbon museums are free on Sunday mornings for residents only."
+        },
+        "fallbackMarkdown": "Here is an interactive budget (open in ChatGPT to use it).",
+        "clientDefinedWidgets": {
+         "chart-1": {
+          "status": "resolved",
+          "refIndex": 0,
+          "isStreaming": false
+         }
+        },
+        "appData": {
+         "opGenui": {
+          "componentResults": {},
+          "interactionSurface": "mainline",
+          "modelDataBindings": {}
+         }
+        }
+       }
+      },
+      "recipient": "all"
+     },
+     "parent": "msg-004",
+     "children": [
+      "msg-006"
+     ]
+    },
+    "msg-006": {
+     "id": "msg-006",
+     "message": {
+      "id": "msg-006",
+      "author": {
+       "role": "user",
+       "name": null,
+       "metadata": {}
+      },
+      "create_time": 1765000180,
+      "content": {
+       "content_type": "text",
+       "parts": [
+        "How do we split it between 3 friends if one stays only 2 nights? Give me the formula and a Python snippet."
+       ]
+      },
+      "status": "finished_successfully",
+      "end_turn": null,
+      "weight": 1,
+      "metadata": {},
+      "recipient": "all"
+     },
+     "parent": "msg-005",
+     "children": [
+      "msg-007",
+      "msg-008"
+     ]
+    },
+    "msg-007": {
+     "id": "msg-007",
+     "message": {
+      "id": "msg-007",
+      "author": {
+       "role": "assistant",
+       "name": null,
+       "metadata": {}
+      },
+      "create_time": 1765000210,
+      "content": {
+       "content_type": "text",
+       "parts": [
+        "Split per night: each person pays the nights they stay times the nightly cost divided by the people present that night."
+       ]
+      },
+      "status": "finished_successfully",
+      "end_turn": null,
+      "weight": 1,
+      "metadata": {},
+      "recipient": "all"
+     },
+     "parent": "msg-006",
+     "children": []
+    },
+    "msg-008": {
+     "id": "msg-008",
+     "message": {
+      "id": "msg-008",
+      "author": {
+       "role": "assistant",
+       "name": null,
+       "metadata": {}
+      },
+      "create_time": 1765000240,
+      "content": {
+       "content_type": "text",
+       "parts": [
+        "Split the cost **per night** among the people present that night.\n\nFor night $i$ with cost $c_i$ and $p_i$ people present, person $j$ pays\n\n$$\n\\text{share}_j = \\sum_{i \\in \\text{nights}(j)} \\frac{c_i}{p_i}\n$$\n\n```python\nnights = [105, 105, 105]            # cost per night (hotel + shared spend)\npresent = [{\"Ana\", \"Ben\", \"Caro\"}, {\"Ana\", \"Ben\", \"Caro\"}, {\"Ana\", \"Ben\"}]\n\nshare = {}\nfor cost, people in zip(nights, present):\n    for p in people:\n        share[p] = share.get(p, 0) + cost / len(people)\n\nprint({p: round(v, 2) for p, v in share.items()})\n# {'Ana': 122.5, 'Ben': 122.5, 'Caro': 70.0}\n```\n\n| Person | Nights | Pays |\n|---|---|---|\n| Ana | 3 | €122.50 |\n| Ben | 3 | €122.50 |\n| Caro | 2 | €70.00 |"
+       ]
+      },
+      "status": "finished_successfully",
+      "end_turn": null,
+      "weight": 1,
+      "metadata": {},
+      "recipient": "all"
+     },
+     "parent": "msg-006",
+     "children": [
+      "msg-009"
+     ]
+    },
+    "msg-009": {
+     "id": "msg-009",
+     "message": {
+      "id": "msg-009",
+      "author": {
+       "role": "user",
+       "name": null,
+       "metadata": {}
+      },
+      "create_time": 1765000270,
+      "content": {
+       "content_type": "text",
+       "parts": [
+        "Draw the three days as a diagram."
+       ]
+      },
+      "status": "finished_successfully",
+      "end_turn": null,
+      "weight": 1,
+      "metadata": {},
+      "recipient": "all"
+     },
+     "parent": "msg-008",
+     "children": [
+      "msg-010"
+     ]
+    },
+    "msg-010": {
+     "id": "msg-010",
+     "message": {
+      "id": "msg-010",
+      "author": {
+       "role": "assistant",
+       "name": null,
+       "metadata": {}
+      },
+      "create_time": 1765000300,
+      "content": {
+       "content_type": "text",
+       "parts": [
+        "```mermaid\nflowchart LR\n  A[Day 1: Alfama and the castle] --> B[Day 2: Belém and the river]\n  B --> C[Day 3: Sintra day trip]\n  A -. tram 28 .-> B\n```\n\nDay 3 needs an early train from Rossio (about 40 minutes)."
+       ]
+      },
+      "status": "finished_successfully",
+      "end_turn": null,
+      "weight": 1,
+      "metadata": {},
+      "recipient": "all"
+     },
+     "parent": "msg-009",
+     "children": []
+    }
+   },
+   "current_node": "msg-010",
+   "conversation_id": "00000000-demo-4000-8000-000000000001",
+   "is_archived": false
+  }
+ }
+}

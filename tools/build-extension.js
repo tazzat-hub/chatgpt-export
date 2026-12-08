@@ -31,6 +31,7 @@ const assets = {
     hljs: read(nm('@highlightjs', 'cdn-assets', 'highlight.min.js')),
     'hljs-dark.css': read(nm('@highlightjs', 'cdn-assets', 'styles', 'github-dark.min.css')),
     'hljs-light.css': read(nm('@highlightjs', 'cdn-assets', 'styles', 'github.min.css')),
+    mermaid: read(nm('mermaid', 'dist', 'mermaid.min.js')),
   },
   lucide,
 };
@@ -40,6 +41,16 @@ fs.writeFileSync(path.join(out, 'assets.js'), `globalThis.EXPORT_ASSETS=${JSON.s
 const common = { bundle: true, format: 'iife', platform: 'browser', target: 'chrome116', legalComments: 'none', logLevel: 'warning' };
 esbuild.buildSync({ ...common, entryPoints: [path.join(src, 'sandbox-entry.js')], outfile: path.join(out, 'sandbox.js') });
 esbuild.buildSync({ ...common, entryPoints: [path.join(src, 'exporter-entry.js')], outfile: path.join(out, 'exporter.js') });
+
+// Licences of the libraries shipped inside the extension (and inside every export)
+const shipped = ['lucide-static', 'temml', '@highlightjs/cdn-assets', 'mermaid', 'fflate', 'acorn'];
+const notices = shipped.map((p) => {
+  const dir = nm(...p.split('/'));
+  const pkg = JSON.parse(read(path.join(dir, 'package.json')));
+  const lic = fs.readdirSync(dir).find((f) => /^(licen[cs]e|copying)/i.test(f));
+  return `${pkg.name} ${pkg.version} (${pkg.license})\n${pkg.homepage || ''}\n\n${lic ? read(path.join(dir, lic)).trim() : '(licence text not included in the package)'}\n`;
+});
+fs.writeFileSync(path.join(out, 'THIRD_PARTY_NOTICES.txt'), `Third-party software included in this extension and in the exports it creates:\n\n${notices.join(`\n${'-'.repeat(72)}\n\n`)}`);
 
 const size = (f) => `${(fs.statSync(path.join(out, f)).size / 1024).toFixed(0)} KB`;
 console.log(`built ${path.relative(root, out)} v${manifest.version}: assets.js ${size('assets.js')}, sandbox.js ${size('sandbox.js')}, exporter.js ${size('exporter.js')}`);

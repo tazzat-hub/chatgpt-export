@@ -1,0 +1,388 @@
+{
+ "00000000-edge-4000-8000-000000000002": {
+  "status": 200,
+  "body": {
+   "title": "Edge cases (test)",
+   "create_time": 1765000000,
+   "update_time": 1765000000,
+   "mapping": {
+    "client-created-root": {
+     "id": "client-created-root",
+     "message": null,
+     "parent": null,
+     "children": [
+      "msg-001"
+     ]
+    },
+    "msg-001": {
+     "id": "msg-001",
+     "message": {
+      "id": "msg-001",
+      "author": {
+       "role": "user",
+       "name": null,
+       "metadata": {}
+      },
+      "create_time": 1765000030,
+      "content": {
+       "content_type": "text",
+       "parts": [
+        "Endless loop while rendering"
+       ]
+      },
+      "status": "finished_successfully",
+      "end_turn": null,
+      "weight": 1,
+      "metadata": {},
+      "recipient": "all"
+     },
+     "parent": "client-created-root",
+     "children": [
+      "msg-002"
+     ]
+    },
+    "msg-002": {
+     "id": "msg-002",
+     "message": {
+      "id": "msg-002",
+      "author": {
+       "role": "assistant",
+       "name": null,
+       "metadata": {}
+      },
+      "create_time": 1765000060,
+      "content": {
+       "content_type": "text",
+       "parts": [
+        "<card><text>loops</text></card>"
+       ]
+      },
+      "status": "finished_successfully",
+      "end_turn": null,
+      "weight": 1,
+      "metadata": {
+       "model_dil_v2": {
+        "code": "function __dilSafe(evaluate,failureValue){try{return evaluate()}catch{return failureValue}}\nDIL.render(__dil.jsx(()=>{let i=0;while(true){i++}return __dil.jsx(\"card\",null,__dil.jsx(\"text\",null,\"never\"))},null))",
+        "constants": {},
+        "fallbackMarkdown": "Fallback text for this answer.",
+        "appData": {
+         "opGenui": {
+          "componentResults": {}
+         }
+        }
+       }
+      },
+      "recipient": "all"
+     },
+     "parent": "msg-001",
+     "children": [
+      "msg-003"
+     ]
+    },
+    "msg-003": {
+     "id": "msg-003",
+     "message": {
+      "id": "msg-003",
+      "author": {
+       "role": "user",
+       "name": null,
+       "metadata": {}
+      },
+      "create_time": 1765000090,
+      "content": {
+       "content_type": "text",
+       "parts": [
+        "Endless loop on click"
+       ]
+      },
+      "status": "finished_successfully",
+      "end_turn": null,
+      "weight": 1,
+      "metadata": {},
+      "recipient": "all"
+     },
+     "parent": "msg-002",
+     "children": [
+      "msg-004"
+     ]
+    },
+    "msg-004": {
+     "id": "msg-004",
+     "message": {
+      "id": "msg-004",
+      "author": {
+       "role": "assistant",
+       "name": null,
+       "metadata": {}
+      },
+      "create_time": 1765000120,
+      "content": {
+       "content_type": "text",
+       "parts": [
+        "{@body const [n,setN]=DIL.useState(0)}\n<card><button onClick={()=>{for(;;){}}}>Freeze</button><text>{n}</text></card>"
+       ]
+      },
+      "status": "finished_successfully",
+      "end_turn": null,
+      "weight": 1,
+      "metadata": {
+       "model_dil_v2": {
+        "code": "function __dilSafe(evaluate,failureValue){try{return evaluate()}catch{return failureValue}}\nDIL.render(__dil.jsx(()=>{const [n,setN]=DIL.useState(0,{key:\"n\"});return __dil.jsx(\"card\",null,__dil.jsx(\"button\",{\"onClick\":()=>{for(;;){}}},\"Freeze\"),__dil.jsx(\"text\",null,n))},null))",
+        "constants": {},
+        "fallbackMarkdown": "Fallback text for this answer.",
+        "appData": {
+         "opGenui": {
+          "componentResults": {}
+         }
+        }
+       }
+      },
+      "recipient": "all"
+     },
+     "parent": "msg-003",
+     "children": [
+      "msg-005"
+     ]
+    },
+    "msg-005": {
+     "id": "msg-005",
+     "message": {
+      "id": "msg-005",
+      "author": {
+       "role": "user",
+       "name": null,
+       "metadata": {}
+      },
+      "create_time": 1765000150,
+      "content": {
+       "content_type": "text",
+       "parts": [
+        "Re-renders itself forever"
+       ]
+      },
+      "status": "finished_successfully",
+      "end_turn": null,
+      "weight": 1,
+      "metadata": {},
+      "recipient": "all"
+     },
+     "parent": "msg-004",
+     "children": [
+      "msg-006"
+     ]
+    },
+    "msg-006": {
+     "id": "msg-006",
+     "message": {
+      "id": "msg-006",
+      "author": {
+       "role": "assistant",
+       "name": null,
+       "metadata": {}
+      },
+      "create_time": 1765000180,
+      "content": {
+       "content_type": "text",
+       "parts": [
+        "{@body const [n,setN]=DIL.useState(0)}\n<card><text>{n}</text></card>"
+       ]
+      },
+      "status": "finished_successfully",
+      "end_turn": null,
+      "weight": 1,
+      "metadata": {
+       "model_dil_v2": {
+        "code": "function __dilSafe(evaluate,failureValue){try{return evaluate()}catch{return failureValue}}\nDIL.render(__dil.jsx(()=>{const [n,setN]=DIL.useState(0,{key:\"n\"});setN(n+1);return __dil.jsx(\"card\",null,__dil.jsx(\"text\",null,n))},null))",
+        "constants": {},
+        "fallbackMarkdown": "Fallback text for this answer.",
+        "appData": {
+         "opGenui": {
+          "componentResults": {}
+         }
+        }
+       }
+      },
+      "recipient": "all"
+     },
+     "parent": "msg-005",
+     "children": [
+      "msg-007"
+     ]
+    },
+    "msg-007": {
+     "id": "msg-007",
+     "message": {
+      "id": "msg-007",
+      "author": {
+       "role": "user",
+       "name": null,
+       "metadata": {}
+      },
+      "create_time": 1765000210,
+      "content": {
+       "content_type": "text",
+       "parts": [
+        "Code that throws"
+       ]
+      },
+      "status": "finished_successfully",
+      "end_turn": null,
+      "weight": 1,
+      "metadata": {},
+      "recipient": "all"
+     },
+     "parent": "msg-006",
+     "children": [
+      "msg-008"
+     ]
+    },
+    "msg-008": {
+     "id": "msg-008",
+     "message": {
+      "id": "msg-008",
+      "author": {
+       "role": "assistant",
+       "name": null,
+       "metadata": {}
+      },
+      "create_time": 1765000240,
+      "content": {
+       "content_type": "text",
+       "parts": [
+        "<card><text>{missing.value}</text></card>"
+       ]
+      },
+      "status": "finished_successfully",
+      "end_turn": null,
+      "weight": 1,
+      "metadata": {
+       "model_dil_v2": {
+        "code": "function __dilSafe(evaluate,failureValue){try{return evaluate()}catch{return failureValue}}\nDIL.render(__dil.jsx(()=>__dil.jsx(\"card\",null,__dil.jsx(\"text\",null,missing.value)),null))",
+        "constants": {},
+        "fallbackMarkdown": "Fallback text for this answer.",
+        "appData": {
+         "opGenui": {
+          "componentResults": {}
+         }
+        }
+       }
+      },
+      "recipient": "all"
+     },
+     "parent": "msg-007",
+     "children": [
+      "msg-009"
+     ]
+    },
+    "msg-009": {
+     "id": "msg-009",
+     "message": {
+      "id": "msg-009",
+      "author": {
+       "role": "user",
+       "name": null,
+       "metadata": {}
+      },
+      "create_time": 1765000270,
+      "content": {
+       "content_type": "text",
+       "parts": [
+        "Prices and math"
+       ]
+      },
+      "status": "finished_successfully",
+      "end_turn": null,
+      "weight": 1,
+      "metadata": {},
+      "recipient": "all"
+     },
+     "parent": "msg-008",
+     "children": [
+      "msg-010"
+     ]
+    },
+    "msg-010": {
+     "id": "msg-010",
+     "message": {
+      "id": "msg-010",
+      "author": {
+       "role": "assistant",
+       "name": null,
+       "metadata": {}
+      },
+      "create_time": 1765000300,
+      "content": {
+       "content_type": "text",
+       "parts": [
+        "Tickets cost $5 and $10. Inline \\(a^2+b^2=c^2\\) and $x_i$.\n\n\\[\n\\int_0^1 x\\,dx = \\tfrac12\n\\]"
+       ]
+      },
+      "status": "finished_successfully",
+      "end_turn": null,
+      "weight": 1,
+      "metadata": {},
+      "recipient": "all"
+     },
+     "parent": "msg-009",
+     "children": [
+      "msg-011"
+     ]
+    },
+    "msg-011": {
+     "id": "msg-011",
+     "message": {
+      "id": "msg-011",
+      "author": {
+       "role": "user",
+       "name": null,
+       "metadata": {}
+      },
+      "create_time": 1765000330,
+      "content": {
+       "content_type": "text",
+       "parts": [
+        "Invalid diagram"
+       ]
+      },
+      "status": "finished_successfully",
+      "end_turn": null,
+      "weight": 1,
+      "metadata": {},
+      "recipient": "all"
+     },
+     "parent": "msg-010",
+     "children": [
+      "msg-012"
+     ]
+    },
+    "msg-012": {
+     "id": "msg-012",
+     "message": {
+      "id": "msg-012",
+      "author": {
+       "role": "assistant",
+       "name": null,
+       "metadata": {}
+      },
+      "create_time": 1765000360,
+      "content": {
+       "content_type": "text",
+       "parts": [
+        "```mermaid\nflowchart LR\n  A --> \n  ((( not valid\n```"
+       ]
+      },
+      "status": "finished_successfully",
+      "end_turn": null,
+      "weight": 1,
+      "metadata": {},
+      "recipient": "all"
+     },
+     "parent": "msg-011",
+     "children": []
+    }
+   },
+   "current_node": "msg-012",
+   "conversation_id": "00000000-edge-4000-8000-000000000002"
+  }
+ }
+}

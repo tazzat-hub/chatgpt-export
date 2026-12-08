@@ -15,6 +15,7 @@
 const { sourceToAgentMarkdown, splitSource, moduleDeclarations } = require('./source-md');
 const { treeText, buildTree, uiItems, pairItems, withModules, resolvedNames, hasHandlers, findSvgs, svgString } = require('./dil-tree');
 const { makeResolver, resolvedCalls } = require('./resolve');
+const { guardLoops } = require('./guard');
 
 // Relative path for a Markdown link: URL-encoded, parentheses too (file names like "image(1).png").
 const mdPath = (p) => encodeURI(p).replace(/[()]/g, (c) => (c === '(' ? '%28' : '%29'));
@@ -31,15 +32,15 @@ const safeName = (s) => s.replace(/[\\/:*?"<>|]+/g, '_').replace(/^\.+/, '_').sl
 const fence = (lang, text) => { const n = Math.max(2, ...((text.match(/`+/g) || []).map((r) => r.length))) + 1; return `${'`'.repeat(n)}${lang}\n${text}\n${'`'.repeat(n)}`; };
 const folderName = (id, body) => `${slug(body.title)}_${id.slice(0, 8)}`;
 
-// Libraries embedded only when a chat needs them: Lucide icons (only the ones used), Temml (LaTeX →
-// MathML), highlight.js.
+// Libraries included only when a chat needs them: Lucide icons (only the ones used), Temml (LaTeX →
+// MathML), highlight.js, Mermaid. Returns { html (inline scripts/styles), mermaid, tag(prefix) }.
 function libsFor(env, blocks, markdownTexts) {
   const icons = {};
   for (const b of blocks) {
     const strings = [...JSON.stringify(b.constants || {}).matchAll(/"([a-z0-9-]+)"/g), ...b.code.matchAll(/"([a-z0-9-]+)"/g)].map((m) => m[1]);
     for (const s of strings) if (env.lucide.has(s) && !icons[s]) icons[s] = env.lucide.body(s);
   }
-  const hasMath = blocks.some((b) => /__dil\.jsx\("math",\{"(?!key":"cdw:)/.test(b.code)) /* not the widget-fallback branch */ || markdownTexts.some((t) => /\$\$|\\\(|\\\[/.test(t));
+  const hasMath = blocks.some((b) => /__dil\.jsx\("math",\{"(?!key":"cdw:)/.test(b.code)) /* not the widget-fallback branch */ || markdownTexts.some((t) => /\$\$|\\\(|\\\[|(^|[^\\$\w])\$[^\s$\d][^$\n]*\$(?![\w$])/m.test(t));
   let out = Object.keys(icons).length ? `<script>window.DIL_ICONS=${safeJson(icons)};</script>` : '';
   if (hasMath) out += `<script>${env.lib('temml')}</script>`;
   const hasCode = blocks.some((b) => Object.values(b.widgets || {}).some((w) => w.category === 'code_block')) || markdownTexts.some((t) => /^\s*```/m.test(t));
@@ -49,7 +50,9 @@ function libsFor(env, blocks, markdownTexts) {
     const light = env.lib('hljs-light.css');
     out += `<style>${env.lib('hljs-dark.css')} ${scope(light, 'html[data-theme=light]')} @media (prefers-color-scheme: light){${scope(light, 'html:not([data-theme])')}} .hljs{background:transparent!important;padding:0}</style><script>${env.lib('hljs')}</script>`;
   }
-  return out;
+  // Mermaid is large (~6 MB): shipped once as assets/mermaid.min.js next to chat.html, not inlined.
+  const mermaid = blocks.some((b) => Object.values(b.widgets || {}).some((w) => w.category === 'code_block' && /^mermaid$/i.test(w.data?.language || ''))) || markdownTexts.some((t) => /^\s*(`{3,}|~{3,})\s*mermaid\b/mi.test(t));
+  return { html: out, mermaid, tag: (prefix) => (mermaid ? `<script src="${prefix}assets/mermaid.min.js"></script>` : '') };
 }
 
 function standaloneHtml(env, title, block, libs = '') {
@@ -312,7 +315,9 @@ function exportConversation(id, body, env) {
       lastAnswerText = text;
       ensureAssistant();
       work = null;
-      const dil = m.metadata?.model_dil_v2 && withModules(m.metadata.model_dil_v2, moduleDeclarations(text));
+      const restored = m.metadata?.model_dil_v2 && withModules(m.metadata.model_dil_v2, moduleDeclarations(text));
+      // loops in model code get a time limit (core/guard.js), here and in chat.html
+      const dil = restored?.code ? { ...restored, code: guardLoops(restored.code) } : restored;
       if (!dil?.code) { turn.parts.push({ kind: 'answer', markdown: text }); md.push(text, ''); continue; }
 
       const nnn = String(++answerNo).padStart(3, '0');
@@ -325,7 +330,7 @@ function exportConversation(id, body, env) {
 
       // Pair source UI segments with rendered items for per-element files.
       let items = [];
-      try { items = uiItems(buildTree(dil, env.run ? { run: env.run } : {})); } catch (e) { stats.buildErrors.push(`${m.id}: ${e.message}`); }
+      try { items = uiItems(buildTree(dil, env.run ? { run: env.run } : {})); } catch (e) { stats.buildErrors.push(`answer ${nnn} (message ${m.id}): ${e.message}`); }
       const pairs = pairItems(splitSource(text).filter((s) => s.kind === 'ui'), items);
       stats.unmatched += pairs.filter((p) => !p).length;
 
@@ -425,13 +430,15 @@ function exportConversation(id, body, env) {
   });
   if (versionsMd.length) md.push('---', '', '## Other versions', '', 'ChatGPT keeps every version of an edited message or regenerated answer. The transcript above follows the version that was open; these are the others.', '', ...versionsMd);
 
-  const libs = libsFor(env, dilBlocks, chat.turns.flatMap((t) => (t.parts || []).filter((p) => !p.dil && p.markdown).map((p) => p.markdown)));
-  deferred.forEach((fn) => fn(libs));
+  const allTurns = [...chat.turns, ...chat.versions.flatMap((f) => f.versions.flatMap((v) => v.turns || []))];
+  const libs = libsFor(env, dilBlocks, allTurns.flatMap((t) => (t.parts || []).filter((p) => !p.dil && p.markdown).map((p) => p.markdown)));
+  if (libs.mermaid) write('assets/mermaid.min.js', env.lib('mermaid'));
+  deferred.forEach((fn) => fn(libs.html + libs.tag('../')));
   const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${chat.title.replace(/</g, '&lt;')}</title><style>${env.asset('viewer.css')}</style></head>
 <body><main class="chat" id="root"></main>
-${libs}<script>${env.asset('markdown.js')}</script>
+${libs.html}${libs.tag('')}<script>${env.asset('markdown.js')}</script>
 <script>${env.asset('runtime.js')}</script>
 <script>${env.asset('chat.js')}</script>
 <script>window.CHAT = ${safeJson(chat)};</script>

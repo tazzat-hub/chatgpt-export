@@ -1,0 +1,53 @@
+name: Release
+
+# Push a tag vX.Y.Z (matching package.json and a CHANGELOG.md section) to publish a GitHub release
+# with the tested extension zip and its SHA-256 checksum. See docs/RELEASING.md.
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Tag matches package.json and CHANGELOG.md
+        run: node tools/release-notes.js "$GITHUB_REF_NAME" release-notes.md
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-notes
+          path: release-notes.md
+
+  test:
+    needs: check
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: chatgpt-export-${{ needs.test.outputs.version }}.zip
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-notes
+      - name: Checksum
+        run: sha256sum "chatgpt-export-${{ needs.test.outputs.version }}.zip" > SHA256SUMS.txt
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            "chatgpt-export-${{ needs.test.outputs.version }}.zip" SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "ChatGPT Export $GITHUB_REF_NAME" \
+            --notes-file release-notes.md \
+            --verify-tag \
+            $([[ "$GITHUB_REF_NAME" == v0.* ]] && echo --prerelease)

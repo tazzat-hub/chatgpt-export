@@ -1,24 +1,37 @@
 // Content script on chatgpt.com. Only fetches (same-origin, with the user's session); it never
 // runs model-generated code. The exporter page asks for:
-//   { type: 'ping' }                         → { ok: true }
-//   { type: 'conversation', id }             → { ok, body }
+//   { type: 'ping' }                           → { ok: true }
+//   { type: 'conversation', id }               → { ok, body }
 //   { type: 'download', conversationId, item } → { ok, token, size, mime }  (file | sandbox item)
-//   { type: 'chunk', token, start, end }     → { ok, b64 }
-//   { type: 'release', token }               → { ok }
-// Files are handed over in chunks so large uploads stay under the message size limit.
+//   { type: 'chunk', token, start, end }       → { ok, b64 }
+//   { type: 'release', token }                 → { ok }
+// Failures reply { ok: false, error, code, status }; code is one of: logged-out, challenge, http,
+// gone, network. Files are handed over in chunks so large uploads stay under the message size limit.
 (() => {
   if (globalThis.__gptExportContent) return;
   globalThis.__gptExportContent = true;
 
+  const fail = (code, message, status) => Object.assign(new Error(message), { code, status });
+  const get = async (url, opts) => {
+    try { return await fetch(url, { credentials: 'include', ...opts }); } catch (e) { throw fail('network', `network error (${e.message})`); }
+  };
+  const json = async (r) => {
+    if (!/json/.test(r.headers.get('content-type') || '')) throw fail(r.status === 403 || r.status === 503 ? 'challenge' : 'http', `ChatGPT returned a web page instead of data (HTTP ${r.status})`, r.status);
+    return r.json().catch(() => { throw fail('http', `unreadable response (HTTP ${r.status})`, r.status); });
+  };
+
   let tokenPromise = null;
-  const accessToken = () => (tokenPromise ||= fetch('/api/auth/session', { credentials: 'include' })
-    .then((r) => r.json())
-    .then((s) => { if (!s?.accessToken) throw new Error('Not logged in to ChatGPT'); return s.accessToken; })
-    .catch((e) => { tokenPromise = null; throw e; }));
+  const accessToken = () => (tokenPromise ||= (async () => {
+    const s = await json(await get('/api/auth/session'));
+    if (!s?.accessToken) throw fail('logged-out', 'not logged in to ChatGPT');
+    return s.accessToken;
+  })().catch((e) => { tokenPromise = null; throw e; }));
+
   const api = async (path) => {
-    const r = await fetch(path, { credentials: 'include', headers: { Authorization: `Bearer ${await accessToken()}` } });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(`${r.status} ${j.detail?.message || j.detail || j.error_code || r.statusText}`);
+    const r = await get(path, { headers: { Authorization: `Bearer ${await accessToken()}` } });
+    if (r.status === 401) tokenPromise = null; // session expired: get a fresh token next time
+    const j = await json(r);
+    if (!r.ok) throw fail(r.status === 404 || r.status === 410 ? 'gone' : 'http', `${j.detail?.message || (typeof j.detail === 'string' ? j.detail : '') || j.error_code || 'request failed'} (HTTP ${r.status})`, r.status);
     return j;
   };
 
@@ -35,9 +48,9 @@
       ? `/backend-api/files/download/${encodeURIComponent(it.fileId)}?conversation_id=${encodeURIComponent(cid)}&inline=false`
       : `/backend-api/conversation/${encodeURIComponent(cid)}/interpreter/download?message_id=${encodeURIComponent(it.messageId)}&sandbox_path=${encodeURIComponent(it.sandboxPath)}`;
     const j = await api(path);
-    if (!j.download_url) throw new Error(j.status || j.error_code || 'no download_url (file expired or deleted?)');
-    const r = await fetch(j.download_url, { credentials: 'include' });
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    if (!j.download_url) throw fail('gone', j.error_code || j.status || 'ChatGPT has no download for this file (deleted or expired)');
+    const r = await get(j.download_url);
+    if (!r.ok) throw fail(r.status === 404 || r.status === 410 ? 'gone' : 'http', `download failed (HTTP ${r.status})`, r.status);
     const blob = await r.blob();
     const token = nextToken++;
     blobs.set(token, blob);
@@ -48,14 +61,18 @@
     ping: async () => ({}),
     conversation: async (m) => ({ body: await api(`/backend-api/conversation/${encodeURIComponent(m.id)}`) }),
     download: (m) => download(m.conversationId, m.item),
-    chunk: async (m) => ({ b64: b64(await blobs.get(m.token).slice(m.start, m.end).arrayBuffer()) }),
+    chunk: async (m) => {
+      const blob = blobs.get(m.token);
+      if (!blob) throw fail('http', 'file data is gone (the ChatGPT tab was reloaded?)');
+      return { b64: b64(await blob.slice(m.start, m.end).arrayBuffer()) };
+    },
     release: async (m) => { blobs.delete(m.token); return {}; },
   };
 
   chrome.runtime.onMessage.addListener((m, sender, reply) => {
     const h = m?.gptExport && handlers[m.type];
     if (!h) return false;
-    h(m).then((r) => reply({ ok: true, ...r }), (e) => reply({ ok: false, error: String(e?.message || e) }));
+    h(m).then((r) => reply({ ok: true, ...r }), (e) => reply({ ok: false, error: String(e?.message || e), code: e?.code || 'error', status: e?.status }));
     return true; // async reply
   });
 })();

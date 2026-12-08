@@ -71,7 +71,7 @@
 
   function work(items) {
     const d = el('details', 'work');
-    const label = items.find((w) => w.kind === 'recap')?.text || `Worked · ${items.filter((w) => w.kind === 'tool').length} steps`;
+    const label = items.find((w) => w.kind === 'recap')?.text || `Worked · ${((n) => `${n} step${n === 1 ? '' : 's'}`)(items.filter((w) => w.kind === 'tool').length)}`;
     d.append(el('summary', null, label));
     for (const w of items) {
       if (w.kind === 'recap') continue;
@@ -97,7 +97,9 @@
       b.textContent = `Theme: ${mode}`;
       const scheme = mode === 'auto' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : mode;
       document.querySelectorAll('iframe.d-app').forEach((f) => f.contentWindow?.postMessage({ type: 'dil-theme', scheme }, '*'));
+      const changed = window.DIL_THEME && window.DIL_THEME !== scheme;
       window.DIL_THEME = scheme;
+      if (changed) window.dilRedrawMermaid?.();
     };
     b.onclick = () => { mode = modes[(modes.indexOf(mode) + 1) % modes.length]; localStorage.setItem('chat-export-theme', mode); apply(); };
     apply();
@@ -136,8 +138,12 @@
         if (part.dil) {
           try { window.mountDilBlock(body, part.dil); } catch (e) { body.innerHTML = window.renderMarkdown(part.markdown || ''); body.append(el('div', 'd-caption', '⚠ interactive rendering failed: ' + e)); }
         } else body.innerHTML = window.renderMarkdown(part.markdown || '');
-        body.querySelectorAll('pre.d-pre > code[data-lang]').forEach((c) => window.dilHighlight?.(c, c.dataset.lang));
+        body.querySelectorAll('pre.d-pre > code[data-lang]').forEach((c) => {
+          if (/^mermaid$/i.test(c.dataset.lang) && window.dilMermaid) c.parentElement.replaceWith(window.dilMermaid(c.textContent));
+          else window.dilHighlight?.(c, c.dataset.lang);
+        });
       }
+      window.typesetMath?.(wrap);
       root.append(wrap);
     }
   }

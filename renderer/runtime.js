@@ -127,7 +127,7 @@
     const memos = [];
     let idx = 0, memoIdx = 0;
     const names = [...new Set([...DEFAULT_COMPONENTS, ...(block.components || [])])].filter((n) => /^[A-Z][\w$]*$/.test(n));
-    const fn = new Function('DIL', '__dil', 'GenUI', ...names, block.code);
+    const fn = new Function('DIL', '__dil', 'GenUI', '__dilTick', ...names, block.code);
     const results = block.appData?.opGenui?.componentResults || {};
     const resolved = (name) => (props) => ({ tag: '@' + name, props: props || {}, children: [].concat(props?.children ?? []), state: results[props?.__resolutionId]?.state });
     const blockId = ++blockSeq;
@@ -164,7 +164,7 @@
         Fragment: FRAG,
         jsx: (tag, props, ...children) => (typeof tag === 'function' ? tag({ ...(props || {}), children }) : { tag, props: props || {}, children }),
       };
-      fn(DIL, __dil, GenUI, ...names.map(resolved));
+      fn(DIL, __dil, GenUI, dilTick, ...names.map(resolved));
       // block.only: render just one item of the message (hooks still run for the whole message):
       // a top-level index, or a path of child indexes for elements nested in lists/tables.
       if (block.only != null) {
@@ -178,10 +178,39 @@
       if (dom) next.appendChild(dom);
       morphChildren(container, next);
     }
-    let pending = false;
-    const queue = () => { if (!pending) { pending = true; queueMicrotask(() => { pending = false; render(); }); } };
+    // Re-renders after a click or input. Errors are shown on the element instead of failing
+    // silently, and an element that keeps re-rendering itself (state set during render) is stopped
+    // before it freezes the page.
+    let pending = false, stopped = false, burst = 0;
+    const stop = (msg) => {
+      stopped = true;
+      const note = h('div', 'd-block-error');
+      note.textContent = `⚠ This element stopped working: ${msg}`;
+      container.appendChild(note);
+    };
+    const queue = () => {
+      if (pending || stopped) return;
+      pending = true;
+      if (burst++ === 0) setTimeout(() => { burst = 0; });
+      queueMicrotask(() => {
+        pending = false;
+        if (burst > 200) return stop('it kept re-rendering itself');
+        try { render(); } catch (e) { stop(e?.message || String(e)); }
+      });
+    };
     render();
   }
+
+  // Loop guard for model code: loops were given __dilTick() calls at export time (core/guard.js).
+  const dilTick = (() => {
+    let start = 0, n = 0;
+    return function __dilTick() {
+      if ((++n & 1023) !== 0) return;
+      const now = Date.now();
+      if (!start) { start = now; queueMicrotask(() => { start = 0; }); return; }
+      if (now - start > 3000) { start = 0; throw new Error('stopped a loop that ran for more than 3 s (it probably never ends)'); }
+    };
+  })();
 
   // Flatten fragments/arrays into an ordered list of nodes.
   function topLevel(node) {
@@ -230,6 +259,46 @@
   }
   window.dilHighlight = highlight;
   window.dilChart = (c) => chartWidget(c);
+
+  // Mermaid diagrams: drawn view and source view (Diagram / Code). The library is shipped next to
+  // chat.html (assets/mermaid.min.js) only when a chat has diagrams; without it the code is shown.
+  // securityLevel 'strict': labels are text only, no clicks or scripts.
+  let mermaidTheme = null, mermaidSeq = 0, mermaidChain = Promise.resolve();
+  const mermaidViews = new Set();
+  function mermaidView(src) {
+    const box = h('div', 'd-writing d-mermaid'); box.setAttribute('data-self', '');
+    const head = h('div', 'd-writing-head');
+    const label = h('span'); label.textContent = 'Mermaid diagram';
+    const tabs = h('div', 'd-seg');
+    const tab = (name) => { const b = h('button'); b.type = 'button'; b.textContent = name; tabs.appendChild(b); return b; };
+    const tDiagram = tab('Diagram'), tCode = tab('Code');
+    const copy = h('button', 'd-button'); copy.dataset.variant = 'ghost'; copy.textContent = 'Copy'; copy.onclick = () => { navigator.clipboard?.writeText(src); toast('Copied to clipboard'); };
+    const right = h('div', 'd-row'); right.append(tabs, copy);
+    head.append(label, right);
+    const view = h('div', 'd-mermaid-view');
+    const pre = h('pre', 'd-pre'); const code = h('code'); code.textContent = src; pre.appendChild(code);
+    const note = h('div', 'd-caption'); note.hidden = true;
+    box.append(head, view, note, pre);
+    const show = (which) => { view.hidden = which !== 'diagram'; pre.hidden = which !== 'code'; tDiagram.className = which === 'diagram' ? 'on' : ''; tCode.className = which === 'code' ? 'on' : ''; };
+    tDiagram.onclick = () => show('diagram'); tCode.onclick = () => show('code');
+    const fail = (msg) => { note.hidden = false; note.textContent = msg; tDiagram.disabled = true; show('code'); };
+    const draw = () => (mermaidChain = mermaidChain.then(async () => {
+      if (!window.mermaid) return fail('Diagram drawing is not included in this file; showing the code.');
+      const light = window.DIL_THEME ? window.DIL_THEME === 'light' : matchMedia('(prefers-color-scheme: light)').matches;
+      const theme = light ? 'default' : 'dark';
+      if (theme !== mermaidTheme) { mermaidTheme = theme; window.mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme, suppressErrorRendering: true }); }
+      try { const { svg } = await window.mermaid.render(`dil-mermaid-${++mermaidSeq}`, src); view.innerHTML = svg; }
+      catch (e) { fail(`Could not draw this diagram (${String(e?.message || e).split('\n')[0].slice(0, 160)}); showing the code.`); }
+    }));
+    box.__update = () => {};
+    box.__redraw = draw;
+    mermaidViews.add(box);
+    show('diagram');
+    draw();
+    return box;
+  }
+  window.dilMermaid = mermaidView;
+  window.dilRedrawMermaid = () => mermaidViews.forEach((b) => (b.isConnected ? b.__redraw() : mermaidViews.delete(b)));
 
   const imgSrc = (ctx, url) => ctx.block.assets?.[url] || url;
   function img(ctx, im, cls) {
@@ -516,6 +585,7 @@ function size(){parent.postMessage({type:'dil-app-size',h:Math.ceil(document.doc
         if (w?.category === 'app_block') return appBlock(w, p, ctx);
         if (w?.category === 'visualization' && w.data?.content) { el = chartWidget(w.data.content); el.setAttribute('data-key', 'w:' + p.invocationId); return el; }
         if (w?.category === 'map') { el = mapWidget(w.data || {}); el.setAttribute('data-key', 'w:' + p.invocationId); return el; }
+        if (w?.category === 'code_block' && /^mermaid$/i.test(w.data?.language || '') && w.data?.content) { el = mermaidView(w.data.content); el.setAttribute('data-key', 'w:' + p.invocationId); return el; }
         el = h('div', 'd-writing'); el.dataset.kind = w?.category === 'code_block' ? 'code' : 'writing';
         const head = h('div', 'd-writing-head');
         const label = h('span'); label.textContent = w?.category === 'code_block' ? (w.data?.language || 'code') : (w?.data?.title || 'Writing'); head.appendChild(label);

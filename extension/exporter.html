@@ -14,8 +14,17 @@
 
   <section id="open" hidden>
     <p>Open a chat on chatgpt.com and click the extension button to export it with its files.</p>
-    <p>Or export a saved <code>conversation.json</code> (the <code>/backend-api/conversation/&lt;id&gt;</code> response) without files:</p>
+    <p>Or export from a file, without downloading attachments:</p>
+    <ul class="small">
+      <li>a saved <code>conversation.json</code> (the <code>/backend-api/conversation/&lt;id&gt;</code> response), or</li>
+      <li><code>conversations.json</code> from ChatGPT's data export (Settings → Data controls → Export data); you pick the chat.</li>
+    </ul>
     <input type="file" id="json" accept=".json,application/json">
+    <div id="pick" hidden>
+      <select id="chats"></select>
+      <button id="pickgo" class="primary">Export this chat</button>
+    </div>
+    <p id="openerr" class="error" hidden></p>
   </section>
 
   <section id="progress">
@@ -23,11 +32,21 @@
     <div class="bar"><div id="bar"></div></div>
   </section>
 
+  <section id="error" class="errorbox" hidden>
+    <h2 id="errtitle"></h2>
+    <p id="errhint"></p>
+    <div class="actions">
+      <button id="retry" class="primary">Try again</button>
+      <button class="copylog">Copy error details</button>
+    </div>
+  </section>
+
   <section id="result" hidden>
     <div id="summary"></div>
     <div class="actions">
       <button id="zip" class="primary">Save as .zip</button>
       <button id="folder">Save to a folder…</button>
+      <button id="refetch" hidden>Retry failed downloads</button>
       <span id="saved" class="muted"></span>
     </div>
     <p class="muted small">The folder has <b>chat.html</b> (open in a browser: the chat as in ChatGPT, interactive UI works offline)
@@ -37,6 +56,7 @@
   <details id="logbox">
     <summary>Log</summary>
     <pre id="log"></pre>
+    <button class="copylog">Copy error details</button>
   </details>
 </main>
 <iframe id="sandbox" src="sandbox.html" hidden></iframe>

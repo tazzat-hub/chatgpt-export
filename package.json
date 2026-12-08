@@ -1,26 +1,33 @@
 {
-  "name": "gpt_export",
+  "name": "chatgpt-export",
   "version": "0.1.0",
-  "description": "Export ChatGPT chats (with interactive UI, uploads and generated files) for people and coding agents",
+  "description": "Chrome extension: export a ChatGPT chat with its interactive UI, files and generated content, for people (offline chat.html) and coding agents (chat.md)",
   "scripts": {
-    "export": "node tools/export.js",
+    "test": "node test/run.js",
+    "fixtures": "node test/fixtures/make-demo.js",
     "build": "node tools/build-extension.js",
     "build:zip": "node tools/build-extension.js --zip",
+    "export": "node tools/export.js",
+    "screenshots": "node tools/export.js .screens test/fixtures/demo.json && node tools/screenshots.js .screens/Lisbon-trip-on-a-budget-demo_00000000 docs/screenshots",
     "icons": "node tools/make-icons.js"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "license": "UNLICENSED",
   "type": "commonjs",
   "dependencies": {
     "@highlightjs/cdn-assets": "^11.12.0",
+    "acorn": "^8.19.0",
     "fflate": "^0.8.4",
     "lucide-static": "^1.89.0",
+    "mermaid": "^12.4.1",
     "temml": "^0.14.0"
   },
   "private": true,
   "devDependencies": {
     "esbuild": "^0.28.2",
     "playwright": "^1.65.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Tazzat-Lab/chatgpt-export.git"
   }
 }

@@ -1,149 +1,149 @@
-# gpt_export
+# ChatGPT Export
 
-Export ChatGPT conversations to local files for people and coding agents, keeping what other
-exporters drop: uploaded files (including long pastes ChatGPT turns into `Pasted text.txt`), files
-GPT generated for download, images (generated, Python charts, web images), the interactive UI GPT
-draws in its answers, HTML apps it writes, charts, maps, citations, scheduled tasks, hidden parts
-and every branch of edited or regenerated messages.
+A Chrome extension that saves a ChatGPT chat to a folder, keeping what other exporters lose:
 
-Status: working Chrome extension (MV3), version 0.1.0, not published. Chat data never goes into this repo.
+- **the interactive UI GPT draws in its answers**: cards, forms, sliders, timers, charts, maps, and
+  HTML apps it wrote. They keep working offline.
+- **your uploads**, including long pastes that ChatGPT turns into `Pasted text.txt`;
+- **files GPT generated**: downloads, generated images, Python charts and data, and images from web
+  search;
+- **every version** of edited or regenerated messages, math, Mermaid diagrams, citations and
+  tool calls.
 
-## Install and use
+Each export serves two readers:
+
+- **`chat.html` for people.** The chat looks and works as it does in ChatGPT, offline, in light or
+  dark.
+- **`chat.md` for coding agents.** A transcript with local file paths, the source code of each UI
+  element, and a plain-text outline of what it shows.
+
+![Exported chat with an interactive budget card](docs/screenshots/chat-dark.png)
+
+## Install
+
+1. Download `chatgpt-export-<version>.zip` from the latest
+   [release](https://github.com/Tazzat-Lab/chatgpt-export/releases) and unzip it.
+2. In Chrome, open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and
+   pick the unzipped folder.
+3. Pin the extension (puzzle icon → pin) so its button is in the toolbar.
+
+To update, replace the folder's contents with the new release and click the reload icon on the
+extension card. Tested in Chrome and Chromium; other Chromium browsers (Edge, Brave) should work the
+same way.
+
+## Use
+
+1. Open a chat on [chatgpt.com](https://chatgpt.com).
+2. Click the **ChatGPT Export** button in the toolbar. A tab opens; it reads the chat, downloads its
+   files and builds the export.
+3. Click **Save as .zip**, or **Save to a folder…**. The folder is remembered for next time;
+   shift-click to pick another.
+
+Keep the ChatGPT tab open until the export has finished.
+
+![The exporter after a finished export](docs/screenshots/exporter.png)
+
+With no chat open, the exporter can also take a file, but then the chat's files are not
+downloaded. It accepts:
+- a saved `conversation.json`;
+- `conversations.json` from ChatGPT's data export (Settings → Data controls → Export data). You
+  pick the chat.
+
+### When something goes wrong
+
+The exporter says what happened and what to do: you're logged out, the tab was closed, ChatGPT asked
+for a security check, the chat is missing, or requests are rate-limited.
+
+- **Retries:** temporary errors are retried automatically.
+- **Missing files:** a file ChatGPT no longer has (deleted or expired) is listed, and the rest of
+  the export still works. **Retry failed downloads** tries those files again.
+- **Reporting:** **Copy error details** copies the log for a bug report.
+
+![An error with its explanation](docs/screenshots/exporter-error.png)
+
+## What you get
+
+```
+Lisbon-trip-on-a-budget-demo_00000000/
+  chat.html            open in a browser: the whole chat, interactive, offline
+  chat.md              for agents: transcript + UI source code + file paths
+  files/               uploads, pastes, generated images and downloads, web images
+  ui/                  each UI element as source (.chatgpt-ui.txt), alone (.html) and as SVG
+  conversation.json    ChatGPT's raw data for the chat (all branches)
+  manifest.json        every file with its source and download status
+```
+
+### chat.html
+
+The interactive UI works offline: buttons, sliders, forms and timers update as they do in ChatGPT.
+The theme button switches between auto, light and dark.
+
+| Light theme | Mermaid diagram (Diagram / Code) |
+| --- | --- |
+| ![Light theme](docs/screenshots/chat-light.png) | ![Mermaid diagram](docs/screenshots/mermaid.png) |
+
+Edited and regenerated messages keep all their versions, behind the same `‹ 2/2 ›` switcher as in
+ChatGPT:
+
+![Version switcher, code highlighting and a table](docs/screenshots/versions.png)
+
+### chat.md
+
+Plain Markdown an agent can read without running anything. Each UI element gets links to its
+code, a standalone page and an SVG, plus an outline of what it shows:
+
+````markdown
+## You · 2025-12-06 05:47 UTC
+
+Help me plan a 3-day Lisbon trip on a budget. My notes are attached.
+
+- Attached file: [Pasted text.txt](files/Pasted%20text.txt) — long text you pasted, saved as a file (1180 bytes)
+
+## ChatGPT
+
+**UI element 001-1** (card, interactive) — code: [ui/001-1.chatgpt-ui.txt](ui/001-1.chatgpt-ui.txt) · open: [ui/001-1.html](ui/001-1.html)
+
+Shows (initial state):
+
+> Lisbon trip budget
+> [minus]
+> 3 nights
+> [plus]
+> Daily spend: €60 [slider 20–150: 60]
+> €315
+````
+
+The rest of the answer follows the same way: code blocks, tool calls with their output, chart data
+as tables, and the other versions of edited messages at the end.
+
+## Privacy
+
+- **No servers.** The extension talks only to chatgpt.com (with your existing login) and to the image
+  hosts ChatGPT links to. Nothing is sent anywhere else.
+- **No tracking.** There is no account and no analytics.
+- **Local only.** Exports are written only to your disk.
+- **Isolated model code.** Code that GPT wrote runs only in an isolated extension page (no cookies,
+  no extension access) and, in the export, inside your browser.
+
+## Develop
 
 ```sh
 npm install
-npm run build          # → dist/extension (npm run build:zip also writes dist/chatgpt-export-<version>.zip)
+npm test              # everything CI runs: fixtures, CLI export, viewer checks, extension end-to-end tests
+npm run build         # → dist/extension (Load unpacked); npm run build:zip also writes the release zip
+npm run export -- <outDir> <raw.json>   # CLI export of a saved payload: { "<id>": { "body": … } }
+npm run screenshots   # regenerate docs/screenshots from the demo chat
 ```
 
-Chrome → `chrome://extensions` → Developer mode → **Load unpacked** → `dist/extension`. Open a chat on
-chatgpt.com and click the toolbar button. The exporter tab reads the chat, downloads its files, builds
-the export and offers **Save as .zip** or **Save to a folder…** (the folder is remembered; shift-click to
-pick another). Without a chat open, it can export a saved `conversation.json` (no files).
+The tests use invented chats (`test/fixtures`), never real ones. Releases are built and published
+by GitHub Actions: see [docs/RELEASING.md](docs/RELEASING.md). Format details, internals and code
+layout: [docs/how-it-works.md](docs/how-it-works.md). Changes: [CHANGELOG.md](CHANGELOG.md).
 
-How it works:
+## Limits
 
-- `content.js` (chatgpt.com) only fetches, same-origin with your session: the conversation JSON,
-  uploads, generated images and `sandbox:` files. Files go to the exporter in 8 MB chunks.
-- `exporter.html` orchestrates and fetches web images itself (host permission for images.openai.com).
-- `sandbox.html` runs the export core. It is a manifest sandbox page (own origin, no extension APIs,
-  no cookies), because the core runs model-generated code to build the UI outlines and SVGs.
-- Permissions: `scripting` (inject the content script into tabs opened before install), hosts
-  chatgpt.com, images.openai.com, *.oaiusercontent.com.
-
-## What ChatGPT returns (verified 2026-12-08 on six real chats)
-
-Source: `GET /backend-api/conversation/<id>` with the page's bearer token (`/api/auth/session`).
-
-| Content | Where it lives |
-| --- | --- |
-| Message tree, all branches | `mapping` (parent/children); active branch ends at `current_node` |
-| Uploads, long pastes | `message.metadata.attachments[]` (`id`, `name`, `mime_type`, `is_big_paste`) |
-| Images in messages, generated images, Python charts | `image_asset_pointer` parts / `aggregate_result.messages[].image_url` (`sediment://file_…`) |
-| File downloads | `GET /backend-api/files/download/<file_id>?conversation_id=…` → signed `download_url` |
-| GPT-generated files | `sandbox:/mnt/data/…` links → `GET /backend-api/conversation/<cid>/interpreter/download?message_id=…&sandbox_path=…` |
-| Python interactive table/chart | `metadata.ada_visualizations[]` (`file_id` of a CSV / JSON chart spec) |
-| Generative UI ("DIL") | Markup in the message text and compiled in `metadata.model_dil_v2` (`code`, `constants`, `appData`, `requiredComponents`) |
-| Server components | `appData.opGenui.componentResults`: Link, Cite, FileCite, AsyncImage(Group), Entity, StockChart, DisplayAutomation |
-| Client widgets | `content_references[]` type `client_defined_widget`: `writing_block`, `code_block`, `app_block` (HTML/JS app), `visualization` (chart spec), `map` |
-| Web search results | `search_result_groups` on the tool message |
-| App (MCP) calls | `api_tool.call_tool` messages; `metadata.chatgpt_sdk.tool_response_metadata` |
-
-Quirks found with the fixture chats:
-
-- `{@module …}` declarations are left out of the compiled code. A message that uses them throws
-  ReferenceErrors; ChatGPT itself shows it broken. The exporter puts them back (and repairs an
-  unbalanced brace GPT wrote) so the offline copy works.
-- Server components are wrapped in a try/catch in the compiled code: a missing one renders nothing
-  instead of failing. Every name in `requiredComponents` is defined.
-- Web images (images.openai.com) block cross-origin `fetch` from the chatgpt.com page; the extension
-  needs host permissions for them.
-
-## Export format: two consumers
-
-```
-<title>_<id8>/
-  chat.html                 people: whole chat, ChatGPT-like, interactive, offline (one file); light/dark/auto
-  chat.md                   agents: transcript with real links, UI source code, "Shows:" text of each UI
-                            element, chart data tables, other versions of edited/regenerated messages
-  files/                    uploads, long pastes, generated images, Python data, files/generated/ (sandbox
-                            downloads), files/web/ (web images)
-  ui/NNN-k.chatgpt-ui.txt   source code of UI element k in answer NNN, exactly as GPT wrote it
-  ui/NNN-k.html             that element alone, interactive (self-contained)
-  ui/NNN-k.svg              diagrams inside it as standalone SVG
-  ui/NNN-app-k.html         an HTML/JS app GPT wrote (app block)
-  ui/NNN-chart-k.json       chart specs; ui/NNN-stock-T.json stock chart data
-  writing/NNN-k.md          writing blocks longer than 3,000 chars
-  tool-outputs/NNN-*.txt    tool inputs/outputs longer than 4,000 chars (web search: result list)
-  conversation.json         raw API payload (source of truth, all branches)
-  manifest.json             every file with its source and download status
-  downloads.json            what was downloaded (key → path, type, size)
-```
-
-## Viewer (chat.html)
-
-`renderer/runtime.js` runs `model_dil_v2.code` with a small hooks runtime. State changes patch the
-live DOM (keyed, with insert/delete lookahead), so typing, focus, open popovers and running app
-iframes survive re-renders. App blocks run in sandboxed iframes with ChatGPT's `__bindings` /
-`__effect` globals, so DIL controls drive them (e.g. a slider resizing text inside the app).
-Embedded only when a chat needs them: Lucide icons (just the ones used), Temml (LaTeX → MathML),
-highlight.js. Actions that need ChatGPT (send a message, submit to ChatGPT) show a notice.
-
-Component code is model-generated: the extension must run it in a sandboxed extension page.
-
-## Layout
-
-- `extension/` — manifest, `background.js` (toolbar button), `content.js`, `exporter.*`, `sandbox.*`, icons.
-- `core/export-core.js` — payload → files of one chat folder (no file system; shared by CLI and extension).
-- `core/source-md.js`, `core/resolve.js`, `core/dil-tree.js` — see below.
-- `tools/build-extension.js` — bundles with esbuild into `dist/extension` (viewer, libraries and Lucide icons go into `assets.js`).
-- `tools/test-extension.js` — end-to-end test in Playwright's Chromium (offline: compares with the CLI; online: real chats with given cookies).
-- `tools/check-html.js` — opens exported chat.html files offline: page errors, failed UI, broken images, network requests.
-- `renderer/runtime.js` — DIL runtime, components, charts, maps, app iframes, DOM patching.
-- `renderer/markdown.js`, `renderer/chat.js`, `renderer/viewer.css` — the chat.html viewer.
-- `tools/export.js` — CLI: saved payloads → the folder above (Node vm runs model code, `tools/run-node.js`).
-- `core/source-md.js` — splits message source into Markdown, UI, logic, writing, code and app segments.
-- `core/resolve.js` — server components and widget tags → Markdown with URLs and local paths.
-- `core/dil-tree.js` — builds the component tree; pairs UI elements; text outline; SVG.
-- `tools/browser-download.js` — in-page downloader (uploads, generated, sandbox files).
-- `tools/downloads.js` — spike glue: Playwright job → files + `downloads.json`.
-- `spike/` — investigation and check scripts (`check-pairing.js`, `md-audit.js`, `inventory.js`, …).
-
-## CLI (without the extension)
-
-```sh
-# raw.json: { "<conversationId>": { "status": 200, "body": <payload> } }
-node tools/export.js <outDir> <raw.json>...
-node tools/downloads.js job <outDir>/<chat> job.js     # run job.js in a logged-in page (Playwright)
-node tools/downloads.js save <outDir>/<chat> result.json
-node tools/export.js <outDir> <raw.json>...            # again: links point at the downloaded files
-node spike/serve.js <outDir> 8765                      # or open chat.html directly
-```
-
-## Results (six chats, 2026-12-08)
-
-Extension, end to end in Playwright's Chromium with a real session:
-
-- Both fixture chats and the four older chats exported through the toolbar flow: 250/250 files
-  downloaded (uploads, generated images, sandbox files, 176 web images), 0 build errors.
-- chat.html of all six opened offline: 0 page errors, 0 failed UI blocks, 0 broken images, 0 network
-  requests. chat.md: 0 broken local links.
-- Same payload, no downloads: the extension's zip is byte-identical to the CLI output (160/160 and 6/6
-  files); "Save to a folder" writes the same files.
-
-CLI and viewer:
-
-
-- Every answer renders (0 failures, 0 unknown components, 0 page errors); 345 UI elements exported
-  as code and all 345 as standalone HTML.
-- Fixture chats: to-do app, live search, 3-step form wizard, sliders, stopwatch/countdown app,
-  charts, maps, stock chart, image galleries, math, code, nested Markdown, branches all work offline.
-- Fixture chat downloads: 55/55 files (15 uploads and data files, 5 sandbox files, 34 web images, the
-  generated images).
-
-## Not done yet
-
-- Chrome Web Store packaging and listing; exporting many chats at once.
-- Model code in the sandbox has no time limit (the CLI's vm has 2 s); a block that loops forever
-  would hang the export.
-- App (MCP) widgets: tool results are exported; the app's own HTML template is not in the payload.
-- Mermaid code blocks are shown as code, not drawn.
+- One chat per export.
+- Apps from the ChatGPT app directory (MCP tools): their results are exported, but not the app's own
+  UI, because ChatGPT doesn't include it in the chat data.
+- Files ChatGPT has deleted (old uploads expire) can't be downloaded. They are listed in
+  `manifest.json`.
+- Actions that need ChatGPT, such as a button that sends a message, show a notice instead.

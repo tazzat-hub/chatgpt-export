@@ -1,0 +1,57 @@
+name: CI
+
+# Tests and packages the extension on every push and pull request. The packaged extension
+# (chatgpt-export-<version>.zip, ready for "Load unpacked") is kept as a run artifact.
+# release.yml calls this workflow before publishing a release.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+    outputs:
+      version:
+        description: Version from package.json
+        value: ${{ jobs.test.outputs.version }}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium for the tests
+        run: npx playwright install --with-deps chromium
+
+      - name: Version
+        id: version
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Test (fixtures, CLI export, viewer, extension build and end-to-end tests)
+        run: npm test
+
+      - name: Upload the packaged extension
+        uses: actions/upload-artifact@v7
+        with:
+          path: dist/chatgpt-export-${{ steps.version.outputs.version }}.zip
+          archive: false
+          if-no-files-found: error
+          retention-days: 30

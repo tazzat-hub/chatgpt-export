@@ -18,6 +18,7 @@ const LIBS = {
   hljs: nm('@highlightjs', 'cdn-assets', 'highlight.min.js'),
   'hljs-dark.css': nm('@highlightjs', 'cdn-assets', 'styles', 'github-dark.min.css'),
   'hljs-light.css': nm('@highlightjs', 'cdn-assets', 'styles', 'github.min.css'),
+  mermaid: nm('mermaid', 'dist', 'mermaid.min.js'),
 };
 
 function envFor(dir) {

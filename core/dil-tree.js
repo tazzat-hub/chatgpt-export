@@ -3,7 +3,8 @@
 //
 // buildTree runs model-generated JS. The Node CLI passes a vm runner (tools/run-node.js); the
 // extension runs this inside its sandboxed page, where the default Function runner is used.
-const runWithFunction = (code, globals) => { const names = Object.keys(globals); return new Function(...names, code)(...names.map((n) => globals[n])); };
+const { makeTick } = require('./guard');
+const runWithFunction =(code, globals) => { const names = Object.keys(globals); return new Function(...names, code)(...names.map((n) => globals[n])); };
 
 const FRAG = '#fragment';
 const TEXT_TAGS = new Set(['text', 'title', 'caption', 'bold', 'italic', 'code', 'divider', 'spacer', 'table', 'list', 'math', 'blockquote', 'label', 'icon', 'badge']);
@@ -24,7 +25,7 @@ function buildTree(dil, { extraComponents = [], run = runWithFunction } = {}) {
     useState: (init) => [typeof init === 'function' ? init() : init, () => {}], useMemo: (f) => f(), useEffect: () => {}, useRef: (v) => ({ current: v }),
   };
   const noop = () => 0;
-  const sandbox = { __dil, DIL, GenUI: { copy() {}, sendMessage() {}, openUrl() {}, issueNewTurn() {} }, setTimeout: noop, setInterval: noop, clearTimeout: noop, clearInterval: noop, requestAnimationFrame: noop, cancelAnimationFrame: noop };
+  const sandbox = { __dil, DIL, __dilTick: makeTick(2000), GenUI: { copy() {}, sendMessage() {}, openUrl() {}, issueNewTurn() {} }, setTimeout: noop, setInterval: noop, clearTimeout: noop, clearInterval: noop, requestAnimationFrame: noop, cancelAnimationFrame: noop };
   for (const n of resolvedNames(dil, extraComponents)) sandbox[n] = resolved(n);
   run(dil.code, sandbox);
   return normalize(tree);
