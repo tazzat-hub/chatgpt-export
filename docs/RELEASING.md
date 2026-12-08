@@ -1,15 +1,21 @@
 # Releasing
 
-GitHub builds, tests and publishes every release. Nothing is built on a laptop for a release.
+GitHub builds, tests and drafts every release; an admin publishes it with one click. Nothing is
+built on a laptop for a release.
 
 ## What happens automatically
 
 | When | Workflow | Result |
 | --- | --- | --- |
 | Any pull request | `CI` (`.github/workflows/ci.yml`) | Tests run. The packaged extension `chatgpt-export-<version>.zip` is attached to the run as an artifact (30 days). If the PR sets a new version, CI also checks that `CHANGELOG.md` has a section for it. |
-| Merge (push) to `main` | `CI`, same workflow | Same as above. If the `package.json` version has no release yet, the `release` job then publishes release `vX.Y.Z`: tag on the merged commit, that version's `CHANGELOG.md` section as notes, the tested zip and `SHA256SUMS.txt`. |
+| Merge (push) to `main` | `CI`, same workflow | Same as above. If the `package.json` version has no published release yet, the `release` job then drafts release `vX.Y.Z` for the merged commit: that version's `CHANGELOG.md` section as notes, the tested zip and `SHA256SUMS.txt`. |
+| An admin clicks **Publish release** on the draft | none | GitHub creates tag `vX.Y.Z` on the merged commit and the release goes live. |
 
 A merge that keeps the version only produces the artifact. Releasing is a version bump.
+
+**Why a draft:** the Tazzat-Lab org ruleset `version-tags-admin-only` lets only admins create `v*`
+tags in every org repo, so the workflow can't create the tag. A draft has no tag until it is
+published, and publishing creates the tag as the admin who clicks.
 
 The tests need no ChatGPT account. CI runs `npm test` with these steps:
 
@@ -44,15 +50,19 @@ Do the version bump in the pull request that should be released (or in its own s
    file matches.
 3. Optional: update the screenshots with `npm run screenshots`.
 4. Check the notes locally: `node tools/release-notes.js vX.Y.Z` prints what the release will say.
-5. Merge. The `release` job of the CI run on `main` publishes the release; it appears under
-   Releases with `chatgpt-export-X.Y.Z.zip` and `SHA256SUMS.txt`.
+5. Merge. The `release` job of the CI run on `main` drafts the release (the run summary links
+   to it).
+6. On the Releases page, open the draft, check the notes and files (`chatgpt-export-X.Y.Z.zip`,
+   `SHA256SUMS.txt`), and click **Publish release**. Or from a terminal:
+   `gh release edit vX.Y.Z --draft=false`.
 
-There is no tag to push by hand: the release job creates `vX.Y.Z` on the merged commit.
+There is no tag to push by hand: publishing creates `vX.Y.Z` on the merged commit.
 
-If the release job fails, fix the cause and re-run the failed job from the run page. If the fix
-needs code changes, merge them: the next CI run on `main` releases the same version, because
-it still has no release. A tag `vX.Y.Z` left on an older commit blocks that (the job says so);
-delete it first with `git push origin :refs/tags/vX.Y.Z`.
+Until the draft is published, every merge to `main` replaces it with a draft for the newer
+commit, so the draft always holds the latest tested build of that version. If the release job
+fails, fix the cause and re-run the failed job from the run page, or merge the fix. A tag
+`vX.Y.Z` left on an older commit blocks the job (it says so); an admin deletes it with
+`git push origin :refs/tags/vX.Y.Z`.
 
 ## Installing a release
 

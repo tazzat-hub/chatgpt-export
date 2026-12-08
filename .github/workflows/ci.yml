@@ -3,10 +3,10 @@ name: CI
 # Every push to main and every pull request: tests and packages the extension. The packaged
 # extension (chatgpt-export-<version>.zip, ready for "Load unpacked") is kept as a run artifact.
 #
-# A push to main (a merged pull request) whose package.json version has no GitHub release yet
-# also publishes release v<version>: notes from that version's CHANGELOG.md section, the tested
-# zip and SHA256SUMS.txt. Pushes that keep the version only produce the artifact.
-# See docs/RELEASING.md.
+# A push to main (a merged pull request) whose package.json version has no published release
+# yet also drafts release v<version>: notes from that version's CHANGELOG.md section, the tested
+# zip and SHA256SUMS.txt. An admin publishes the draft (org rule: only admins create v* tags).
+# Pushes that keep the version only produce the artifact. See docs/RELEASING.md.
 
 on:
   push:
@@ -48,12 +48,12 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           if out=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$VERSION" -q .html_url 2>&1); then
-            echo "v$VERSION is already released ($out). Merging to main publishes no release;"
+            echo "v$VERSION is already released ($out). Merging to main drafts no release;"
             echo "bump the version in package.json and CHANGELOG.md to release."
             echo "new=false" >> "$GITHUB_OUTPUT"
           elif grep -q 'HTTP 404' <<< "$out"; then
             node tools/release-notes.js "v$VERSION" > /dev/null
-            echo "::notice::v$VERSION is not released yet. Merging to main publishes it."
+            echo "::notice::v$VERSION is not released yet. Merging to main drafts its release."
             echo "new=true" >> "$GITHUB_OUTPUT"
           else
             echo "::error::Could not check the releases: $out"
@@ -111,24 +111,32 @@ jobs:
           sha256sum "chatgpt-export-$VERSION.zip" > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
-      - name: Publish the GitHub release
+      # A draft, not a published release: the Tazzat-Lab org rule "version-tags-admin-only" lets
+      # only admins create v* tags. A draft has no tag yet; an admin clicks Publish and GitHub
+      # creates tag vX.Y.Z on the merged commit as that admin.
+      - name: Draft the GitHub release
         run: |
-          if gh release view "v$VERSION" > /dev/null 2>&1; then
-            echo "::notice::v$VERSION was released by another run; nothing to do."
-            exit 0
-          fi
           if git ls-remote --exit-code origin "refs/tags/v$VERSION" > /dev/null; then
             git fetch --quiet --depth=1 origin "+refs/tags/v$VERSION:refs/tags/v$VERSION"
             if [ "$(git rev-list -n 1 "v$VERSION")" != "$GITHUB_SHA" ]; then
-              echo "::error::Tag v$VERSION already exists on another commit. Bump the version in package.json."
+              echo "::error::Tag v$VERSION already exists on another commit. Bump the version in package.json, or delete the tag."
               exit 1
             fi
           fi
+          # A later merge with the same version replaces the earlier, unpublished draft.
+          for id in $(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate \
+                        -q ".[] | select(.draft and .tag_name == \"v$VERSION\") | .id"); do
+            echo "Replacing the older draft $id"
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"
+          done
           pre=()
           if [[ "$VERSION" == 0.* ]]; then pre=(--prerelease); fi
-          gh release create "v$VERSION" \
+          url=$(gh release create "v$VERSION" \
             "dist/chatgpt-export-$VERSION.zip" dist/SHA256SUMS.txt \
+            --draft \
             --target "$GITHUB_SHA" \
             --title "ChatGPT Export v$VERSION" \
             --notes-file release-notes.md \
-            "${pre[@]}"
+            "${pre[@]}")
+          echo "::notice::Draft release v$VERSION is ready. An admin publishes it: $url"
+          echo "Draft release v$VERSION: $url (Releases page → Edit → Publish release)" >> "$GITHUB_STEP_SUMMARY"
