@@ -42,7 +42,7 @@ npm test                            # everything CI runs; ~1-2 minutes
 | --- | --- |
 | What gets exported, folder layout, `chat.md` | `core/export-core.js`, `core/source-md.js`, `core/resolve.js` |
 | UI element trees, outlines, SVG | `core/dil-tree.js`; loop guard `core/guard.js` |
-| How `chat.html` looks and behaves | `renderer/` (`chat.js`, `runtime.js`, `markdown.js`, `viewer.css`) |
+| How `chat.html` looks and behaves | `renderer/` (`chat.js`, `controls.js`, `runtime.js`, `markdown.js`, `viewer.css`) |
 | Fetching from ChatGPT, downloads | `extension/content.js` |
 | Exporter page: steps, errors, retries, saving | `extension/exporter-entry.js`, `exporter.html`, `exporter.css` |
 | Toolbar button, permissions | `extension/background.js`, `extension/manifest.json` |

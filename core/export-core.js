@@ -5,7 +5,7 @@
 // No file system access here: everything is returned in a Map (relative path → string).
 //
 // env: {
-//   asset(name)          → text of renderer/<name> (viewer.css, runtime.js, markdown.js, chat.js)
+//   asset(name)          → text of renderer/<name> (viewer.css, runtime.js, markdown.js, controls.js, chat.js)
 //   lucide               → { has(name), body(name) } icon SVG bodies
 //   lib(name)            → text of 'temml', 'hljs', 'hljs-dark.css', 'hljs-light.css'
 //   downloads            → downloads.json record: key → { status, path, mime, size } | { status: 'failed', error }
@@ -440,6 +440,7 @@ function exportConversation(id, body, env) {
 <body><main class="chat" id="root"></main>
 ${libs.html}${libs.tag('')}<script>${env.asset('markdown.js')}</script>
 <script>${env.asset('runtime.js')}</script>
+<script>${env.asset('controls.js')}</script>
 <script>${env.asset('chat.js')}</script>
 <script>window.CHAT = ${safeJson(chat)};</script>
 <script>window.renderChat(window.CHAT, document.getElementById('root'));</script>

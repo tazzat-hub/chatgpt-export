@@ -87,31 +87,17 @@
     return d;
   }
 
-  // Theme: system preference by default; the button cycles Auto → Light → Dark (remembered).
-  function themeToggle() {
-    const modes = ['auto', 'light', 'dark'];
-    let mode = localStorage.getItem('chat-export-theme') || 'auto';
-    const b = el('button', 'theme-toggle');
-    const apply = () => {
-      if (mode === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.dataset.theme = mode;
-      b.textContent = `Theme: ${mode}`;
-      const scheme = mode === 'auto' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : mode;
-      document.querySelectorAll('iframe.d-app').forEach((f) => f.contentWindow?.postMessage({ type: 'dil-theme', scheme }, '*'));
-      const changed = window.DIL_THEME && window.DIL_THEME !== scheme;
-      window.DIL_THEME = scheme;
-      if (changed) window.dilRedrawMermaid?.();
-    };
-    b.onclick = () => { mode = modes[(modes.indexOf(mode) + 1) % modes.length]; localStorage.setItem('chat-export-theme', mode); apply(); };
-    apply();
-    return b;
-  }
+  // Category of a rendered piece, for the filters in controls.js (hidden with CSS, never removed):
+  // user | text | code | media | ui | work. Nested pieces add their own (code inside text, images
+  // inside the work log).
+  const tag = (e, cat) => { e.dataset.cxCat = cat; return e; };
 
   function renderTurn(turn, root, pager) {
     {
       if (turn.role === 'user') {
-        const wrap = el('section', 'turn user');
+        const wrap = tag(el('section', 'turn user'), 'user');
         const bubble = el('div', 'bubble');
-        if (turn.attachments?.length) { const a = el('div', 'atts'); turn.attachments.forEach((x) => a.append(attachment(x))); bubble.append(a); }
+        if (turn.attachments?.length) { const a = tag(el('div', 'atts'), 'media'); turn.attachments.forEach((x) => a.append(attachment(x))); bubble.append(a); }
         if (turn.text) {
           const t = el('div', 'user-text'); t.textContent = turn.text; bubble.append(t);
           if (turn.text.length > 1200 || turn.text.split('\n').length > 14) {
@@ -129,19 +115,24 @@
       const wrap = el('section', 'turn assistant');
       if (pager) wrap.append(pager);
       for (const part of turn.parts) {
-        if (part.kind === 'work') { wrap.append(work(part.items)); continue; }
-        if (part.kind === 'image') { wrap.append(image(part.path, part.alt, part.width, part.height)); continue; }
-        if (part.kind === 'dataviz') { wrap.append(dataviz(part)); continue; }
-        if (part.kind === 'hidden') { const d = el('details', 'work hidden-part'); d.append(el('summary', null, part.label + ' (not shown in ChatGPT)')); const b = el('div', 'msg-body'); b.innerHTML = window.renderMarkdown(part.markdown || ''); d.append(b); wrap.append(d); continue; }
+        if (part.kind === 'work') { const w = tag(work(part.items), 'work'); w.querySelectorAll('.gen-img').forEach((f) => tag(f, 'media')); wrap.append(w); continue; }
+        if (part.kind === 'image') { wrap.append(tag(image(part.path, part.alt, part.width, part.height), 'media')); continue; }
+        if (part.kind === 'dataviz') { wrap.append(tag(dataviz(part), 'ui')); continue; }
+        if (part.kind === 'hidden') { const d = tag(el('details', 'work hidden-part'), 'work'); d.append(el('summary', null, part.label + ' (not shown in ChatGPT)')); const b = el('div', 'msg-body'); b.innerHTML = window.renderMarkdown(part.markdown || ''); d.append(b); wrap.append(d); continue; }
         const body = el('div', 'msg-body');
         wrap.append(body);
         if (part.dil) {
+          tag(body, 'ui');
           try { window.mountDilBlock(body, part.dil); } catch (e) { body.innerHTML = window.renderMarkdown(part.markdown || ''); body.append(el('div', 'd-caption', '⚠ interactive rendering failed: ' + e)); }
-        } else body.innerHTML = window.renderMarkdown(part.markdown || '');
+        } else { tag(body, 'text'); body.innerHTML = window.renderMarkdown(part.markdown || ''); }
         body.querySelectorAll('pre.d-pre > code[data-lang]').forEach((c) => {
           if (/^mermaid$/i.test(c.dataset.lang) && window.dilMermaid) c.parentElement.replaceWith(window.dilMermaid(c.textContent));
           else window.dilHighlight?.(c, c.dataset.lang);
         });
+        if (!part.dil) {
+          body.querySelectorAll(':scope > pre.d-pre, :scope > .d-mermaid').forEach((c) => tag(c, 'code'));
+          body.querySelectorAll('img.d-img').forEach((i) => tag(i, 'media'));
+        }
       }
       window.typesetMath?.(wrap);
       root.append(wrap);
@@ -151,7 +142,6 @@
   // Branches: chat.versions = [{ at: turnIndex, versions: [{ active } | { turns }] }]. Choosing a version
   // replaces everything from that turn on, like the ‹ 2/3 › switcher in ChatGPT.
   function render(chat, root) {
-    document.body.append(themeToggle());
     const head = el('header', 'chat-head');
     head.append(el('h1', null, chat.title), el('div', 'd-caption', `${chat.created} · exported ${chat.exported}`));
     const list = el('div', 'turns');
@@ -176,8 +166,10 @@
       const turns = choice ? [...chat.turns.slice(0, choice.at), ...forks.get(choice.at).versions[choice.k].turns] : chat.turns;
       turns.forEach((t, i) => renderTurn(t, list, i <= (choice?.at ?? Infinity) ? pagerFor(i) : null));
       window.scrollTo(0, y);
+      window.cxRefresh?.(); // filters, search and outline follow the new turns
     }
     draw();
+    window.cxMount?.(root, list); // controls.js: image viewer, search, filters, theme, outline
   }
   window.renderChat = render;
 })();

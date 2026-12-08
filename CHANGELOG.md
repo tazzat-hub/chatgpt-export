@@ -5,6 +5,11 @@ and match `package.json`. Release process: [docs/RELEASING.md](docs/RELEASING.md
 
 ## Unreleased
 
+- `chat.html`: image viewer (click any image; previous/next, Esc, "Open original"), and a floating
+  panel with search (highlighted matches, opens collapsed sections), filters by kind of content,
+  the theme switch, expand/collapse all, jump to top/bottom and an outline of your messages.
+  Shortcuts: `/` search, j / k next/previous message.
+
 ## 0.1.0 — 2026-12-08
 
 First release: export a ChatGPT chat from the browser.

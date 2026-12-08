@@ -64,6 +64,11 @@ Quirks:
 - **Mermaid.** Code blocks get a **Diagram / Code** switch.
 - **Libraries.** Included only when a chat needs them: Lucide icons (just the ones used), Temml
   (LaTeX → MathML), highlight.js and Mermaid.
+- **Viewer controls.** `renderer/controls.js`: an image viewer (click any image), and a floating panel
+  with search, filters by kind of content, theme, expand/collapse and an outline of your messages.
+  It never changes the rendered messages (the runtime patches them): search uses the CSS Custom
+  Highlight API, filters hide pieces by the `data-cx-cat` that `chat.js` sets, through classes on
+  `<body>`. Shortcuts: `/` search, Esc, j / k next and previous message, ← / → in the image viewer.
 - **ChatGPT-only actions.** Actions that need ChatGPT (send a message, submit to ChatGPT) show a
   notice.
 
@@ -98,7 +103,7 @@ Quirks:
 - `core/resolve.js`: server components and widget tags → Markdown with URLs and local paths.
 - `core/dil-tree.js`: builds the component tree; pairs UI elements; text outline; SVG.
 - `core/guard.js`: endless-loop guard.
-- `renderer/`: the chat.html viewer (`runtime.js`, `markdown.js`, `chat.js`, `viewer.css`).
+- `renderer/`: the chat.html viewer (`runtime.js`, `markdown.js`, `chat.js`, `controls.js`, `viewer.css`).
 - `tools/export.js`: CLI, saved payloads → export folders (Node vm runs model code, `tools/run-node.js`).
 - `tools/build-extension.js`: esbuild bundle into `dist/extension` (viewer, libraries and icons go into `assets.js`).
 - `tools/test-extension.js`: end-to-end tests in Playwright's Chromium (offline, mock, errors, online).

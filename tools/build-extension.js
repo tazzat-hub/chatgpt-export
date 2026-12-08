@@ -25,7 +25,7 @@ fs.writeFileSync(path.join(out, 'manifest.json'), JSON.stringify(manifest, null,
 const lucideDir = nm('lucide-static', 'icons');
 const lucide = Object.fromEntries(fs.readdirSync(lucideDir).filter((f) => f.endsWith('.svg')).map((f) => [f.slice(0, -4), iconBody(read(path.join(lucideDir, f)))]));
 const assets = {
-  renderer: Object.fromEntries(['viewer.css', 'runtime.js', 'markdown.js', 'chat.js'].map((f) => [f, read(path.join(root, 'renderer', f))])),
+  renderer: Object.fromEntries(['viewer.css', 'runtime.js', 'markdown.js', 'controls.js', 'chat.js'].map((f) => [f, read(path.join(root, 'renderer', f))])),
   libs: {
     temml: read(nm('temml', 'dist', 'temml.min.js')),
     hljs: read(nm('@highlightjs', 'cdn-assets', 'highlight.min.js')),
