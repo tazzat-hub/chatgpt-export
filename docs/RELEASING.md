@@ -71,3 +71,6 @@ contents and click the reload icon on the extension card.
      writes only to the user's disk.
 - **Signed `.crx` for self-hosting.** Only needed for installs outside the store via enterprise
   policy.
+
+Actions are pinned to full commit SHAs (the Tazzat-Lab org requires it). To update one, resolve the new
+tag with `gh api repos/<owner>/<action>/commits/<tag> -q .sha` and keep the version in the comment.
