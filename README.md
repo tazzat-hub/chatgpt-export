@@ -135,9 +135,16 @@ npm run export -- <outDir> <raw.json>   # CLI export of a saved payload: { "<id>
 npm run screenshots   # regenerate docs/screenshots from the demo chat
 ```
 
-The tests use invented chats (`test/fixtures`), never real ones. Releases are built and published
-by GitHub Actions: see [docs/RELEASING.md](docs/RELEASING.md). Format details, internals and code
-layout: [docs/how-it-works.md](docs/how-it-works.md). Changes: [CHANGELOG.md](CHANGELOG.md).
+The tests use invented chats (`test/fixtures`), never real ones.
+
+| Doc | Covers |
+| --- | --- |
+| [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Setup, commands, where things live, tests, checking real chats, rules, workflow |
+| [docs/how-it-works.md](docs/how-it-works.md) | ChatGPT's data format, export folder, viewer, extension design, code layout |
+| [docs/MAINTENANCE.md](docs/MAINTENANCE.md) | What breaks over time and how to fix it, dependencies, org rules, open decisions |
+| [docs/RELEASING.md](docs/RELEASING.md) | CI, versioning, the release pipeline (draft on merge, admin publishes) |
+| [CHANGELOG.md](CHANGELOG.md) | Changes per version |
+| [AGENTS.md](AGENTS.md) | Rules for coding agents working in this repo |
 
 ## Limits
 

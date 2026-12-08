@@ -1,0 +1,32 @@
+# Agent instructions
+
+Chrome extension (MV3) that exports a ChatGPT chat to a folder: `chat.html` for people, `chat.md`
+for coding agents. Read these before changing anything:
+
+- [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md): setup, commands, where things live, tests, rules.
+- [docs/how-it-works.md](docs/how-it-works.md): ChatGPT's data format, export folder, design.
+- [docs/MAINTENANCE.md](docs/MAINTENANCE.md): what breaks over time and how to fix it.
+- [docs/RELEASING.md](docs/RELEASING.md): versioning and the release pipeline.
+
+## Hard rules
+
+- **No real chat data in the repo**: not in fixtures, screenshots, tests, commits, issues or PR
+  text. Test data is invented (`test/fixtures/make-demo.js`). Exports, payloads and cookie files
+  stay outside the checkout.
+- **Never print or commit credentials.** That includes session cookies and bearer tokens used by
+  `tools/test-extension.js online`.
+- **Model-generated code runs only in sandboxes:** the extension's `sandbox.html`, Node `vm` in
+  the CLI, and sandboxed iframes in `chat.html`.
+- **`chat.html` makes no network requests.**
+- **GitHub Actions are pinned to full commit SHAs** (Tazzat-Lab org rule).
+- **Don't create `v*` tags** (org rule: admins only). Releases are drafted by CI, then an admin
+  publishes them.
+
+## Before you finish
+
+- `npm test` passes (8 steps). If you changed `test/fixtures/make-demo.js`, run `npm run fixtures`
+  and commit the result.
+- User-visible change: add a line under `## Unreleased` in `CHANGELOG.md`.
+- A new library, permission or host is documented (DEVELOPMENT.md, "Rules").
+- Commits use Conventional Commit prefixes (`feat:`, `fix:`, `docs:`, `ci:`, `chore:`). Work on a
+  branch and open a pull request into `main`.
