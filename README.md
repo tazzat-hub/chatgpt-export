@@ -17,6 +17,9 @@ Each export serves two readers:
 - **`chat.md` for coding agents.** A transcript with local file paths, the source code of each UI
   element, and a plain-text outline of what it shows.
 
+**Private by design:** everything runs on your computer. Your chats are sent to no server: no
+backend, no account, no analytics. See [Privacy](#privacy).
+
 ![Exported chat with an interactive budget card](docs/screenshots/chat-dark.png)
 
 ## Install
@@ -122,12 +125,17 @@ as tables, and the other versions of edited messages at the end.
 
 ## Privacy
 
-- **No servers.** The extension talks only to chatgpt.com (with your existing login) and to the image
-  hosts ChatGPT links to. Nothing is sent anywhere else.
-- **No tracking.** There is no account and no analytics.
-- **Local only.** Exports are written only to your disk.
+Everything happens on your computer. Full details: [docs/PRIVACY.md](docs/PRIVACY.md).
+
+- **No servers.** The extension has no backend. It only downloads: the chat from chatgpt.com (with
+  your existing login), its files from ChatGPT's file hosts, and web-search images from their sites.
+  It uploads nothing.
+- **No tracking.** No account, no analytics, no error reporting.
+- **Local only.** Exports are written only to your disk, where you choose.
+- **Offline export.** `chat.html` contacts nothing by itself; only links you click and HTML apps
+  GPT wrote that load web content use the network.
 - **Isolated model code.** Code that GPT wrote runs only in an isolated extension page (no cookies,
-  no extension access) and, in the export, inside your browser.
+  no extension access) and, in the export, in sandboxed frames.
 
 ## Develop
 
@@ -146,7 +154,8 @@ The tests use invented chats (`test/fixtures`), never real ones.
 | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Setup, commands, where things live, tests, checking real chats, rules, workflow |
 | [docs/how-it-works.md](docs/how-it-works.md) | ChatGPT's data format, export folder, viewer, extension design, code layout |
 | [docs/MAINTENANCE.md](docs/MAINTENANCE.md) | What breaks over time and how to fix it, dependencies, org rules, open decisions |
-| [docs/RELEASING.md](docs/RELEASING.md) | CI, versioning, the release pipeline (draft on merge, admin publishes) |
+| [docs/RELEASING.md](docs/RELEASING.md) | Branches (feature → `stage` → `main`), CI, versioning, the release pipeline (draft on merge, admin publishes) |
+| [docs/PRIVACY.md](docs/PRIVACY.md) | What the extension reads, writes and never sends; permissions |
 | [CHANGELOG.md](CHANGELOG.md) | Changes per version |
 | [AGENTS.md](AGENTS.md) | Rules for coding agents working in this repo |
 

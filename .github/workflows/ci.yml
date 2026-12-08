@@ -1,7 +1,10 @@
 name: CI
 
-# Every push to main and every pull request: tests and packages the extension. The packaged
-# extension (chatgpt-export-<version>.zip, ready for "Load unpacked") is kept as a run artifact.
+# Branch flow: feature branch -> pull request into stage -> pull request stage -> main -> release.
+#
+# Every push to main or stage and every pull request: tests and packages the extension. The
+# packaged extension (chatgpt-export-<version>.zip, ready for "Load unpacked") is kept as a run
+# artifact. A pull request into main must come from stage.
 #
 # A push to main (a merged pull request) whose package.json version has no published release
 # yet also drafts release v<version>: notes from that version's CHANGELOG.md section, the tested
@@ -10,7 +13,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, stage]
   pull_request:
 
 permissions:
@@ -21,6 +24,20 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  flow:
+    if: github.event_name == 'pull_request' && github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Pull requests into main come from stage
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          if [ "$HEAD_REF" != stage ]; then
+            echo "::error::Pull requests into main must come from stage. Retarget this pull request to stage (gh pr edit --base stage); see docs/RELEASING.md."
+            exit 1
+          fi
+
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 20

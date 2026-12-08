@@ -114,6 +114,10 @@ data and a session that can act as you.
   sandboxed iframes in `chat.html`. Never in the content script or the side panel page.
 - **`chat.html` works offline:** no network requests; every library it needs is inlined or shipped
   next to it.
+- **No data leaves the computer:** the extension contacts only chatgpt.com, the OpenAI file hosts,
+  and the sites of web-search images in the chat (no cookies, nothing sent); no analytics, telemetry
+  or error reporting. What users are promised is
+  in [PRIVACY.md](PRIVACY.md); keep it true.
 - **New bundled library:** add its licence to `THIRD_PARTY_NOTICES.txt` in
   `tools/build-extension.js`, and only use licences compatible with open source (MIT, ISC, BSD,
   Apache-2.0).
@@ -121,8 +125,11 @@ data and a session that can act as you.
 
 ## Workflow
 
-- Branch from `main`, open a pull request; CI must be green to merge. `main` can't be force-pushed
-  or deleted (org rule).
+- Branch from `stage` and open a pull request into `stage`; CI must be green to merge (squash).
+- Try the combined changes from `stage` before a release: the zip artifact of the latest CI run on
+  `stage`, or `npm run build` on a `stage` checkout.
+- A release is a pull request `stage` → `main`, merged with a merge commit. CI fails pull requests
+  into `main` from any other branch. `main` can't be force-pushed or deleted (org rule). Details:
+  [RELEASING.md](RELEASING.md).
 - Commit messages use Conventional Commit prefixes: `feat:`, `fix:`, `docs:`, `ci:`, `chore:`.
 - User-visible changes get a line under `## Unreleased` in `CHANGELOG.md`.
-- To release, bump the version in the same or a later PR: [RELEASING.md](RELEASING.md).

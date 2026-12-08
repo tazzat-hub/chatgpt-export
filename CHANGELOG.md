@@ -5,6 +5,9 @@ and match `package.json`. Release process: [docs/RELEASING.md](docs/RELEASING.md
 
 ## Unreleased
 
+- Privacy note: the side panel says that everything runs on your computer and nothing is sent to
+  any server; the new [docs/PRIVACY.md](docs/PRIVACY.md) lists what the extension reads, writes and
+  never sends.
 - `chat.html`: image viewer (click any image; previous/next, Esc, "Open original"), and a floating
   panel with search (highlighted matches, opens collapsed sections), filters by kind of content,
   the theme switch, expand/collapse all, jump to top/bottom and an outline of your messages.
