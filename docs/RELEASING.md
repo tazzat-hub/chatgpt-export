@@ -6,8 +6,10 @@ GitHub builds, tests and publishes every release. Nothing is built on a laptop f
 
 | When | Workflow | Result |
 | --- | --- | --- |
-| Push to `main`, any pull request | `CI` (`.github/workflows/ci.yml`) | Tests run. The packaged extension `chatgpt-export-<version>.zip` is attached to the run as an artifact (30 days). |
-| Push a tag `vX.Y.Z` | `Release` (`.github/workflows/release.yml`) | Checks the tag against `package.json` and `CHANGELOG.md`, runs CI, then publishes a GitHub release with the zip and `SHA256SUMS.txt`. |
+| Any pull request | `CI` (`.github/workflows/ci.yml`) | Tests run. The packaged extension `chatgpt-export-<version>.zip` is attached to the run as an artifact (30 days). If the PR sets a new version, CI also checks that `CHANGELOG.md` has a section for it. |
+| Merge (push) to `main` | `CI`, same workflow | Same as above. If the `package.json` version has no release yet, the `release` job then publishes release `vX.Y.Z`: tag on the merged commit, that version's `CHANGELOG.md` section as notes, the tested zip and `SHA256SUMS.txt`. |
+
+A merge that keeps the version only produces the artifact. Releasing is a version bump.
 
 The tests need no ChatGPT account. CI runs `npm test` with these steps:
 
@@ -34,26 +36,23 @@ Releases `v0.x` are marked as pre-releases.
 
 ## Cutting a release
 
-1. Make sure `main` is green in Actions.
-2. In `CHANGELOG.md`, move the entries under `## Unreleased` into a new section,
+Do the version bump in the pull request that should be released (or in its own small PR):
+
+1. In `CHANGELOG.md`, move the entries under `## Unreleased` into a new section,
    `## X.Y.Z — YYYY-MM-DD`.
-3. Set `"version": "X.Y.Z"` in `package.json`, then run `npm install --package-lock-only` so the lock
+2. Set `"version": "X.Y.Z"` in `package.json`, then run `npm install --package-lock-only` so the lock
    file matches.
-4. Optional: update the screenshots with `npm run screenshots`.
-5. Commit and tag:
+3. Optional: update the screenshots with `npm run screenshots`.
+4. Check the notes locally: `node tools/release-notes.js vX.Y.Z` prints what the release will say.
+5. Merge. The `release` job of the CI run on `main` publishes the release; it appears under
+   Releases with `chatgpt-export-X.Y.Z.zip` and `SHA256SUMS.txt`.
 
-   ```sh
-   node tools/release-notes.js vX.Y.Z      # checks version + changelog, prints the notes
-   git commit -am "chore(release): vX.Y.Z"
-   git tag -a vX.Y.Z -m "vX.Y.Z"
-   git push origin main vX.Y.Z
-   ```
+There is no tag to push by hand: the release job creates `vX.Y.Z` on the merged commit.
 
-6. Watch the `Release` run in Actions. The release appears under Releases with
-   `chatgpt-export-X.Y.Z.zip` and `SHA256SUMS.txt`.
-
-If the release run fails, fix the cause on `main`, then move the tag:
-`git tag -d vX.Y.Z && git push origin :refs/tags/vX.Y.Z`, tag again and push.
+If the release job fails, fix the cause and re-run the failed job from the run page. If the fix
+needs code changes, merge them: the next CI run on `main` releases the same version, because
+it still has no release. A tag `vX.Y.Z` left on an older commit blocks that (the job says so);
+delete it first with `git push origin :refs/tags/vX.Y.Z`.
 
 ## Installing a release
 

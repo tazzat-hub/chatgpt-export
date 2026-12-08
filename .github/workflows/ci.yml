@@ -1,18 +1,17 @@
 name: CI
 
-# Tests and packages the extension on every push and pull request. The packaged extension
-# (chatgpt-export-<version>.zip, ready for "Load unpacked") is kept as a run artifact.
-# release.yml calls this workflow before publishing a release.
+# Every push to main and every pull request: tests and packages the extension. The packaged
+# extension (chatgpt-export-<version>.zip, ready for "Load unpacked") is kept as a run artifact.
+#
+# A push to main (a merged pull request) whose package.json version has no GitHub release yet
+# also publishes release v<version>: notes from that version's CHANGELOG.md section, the tested
+# zip and SHA256SUMS.txt. Pushes that keep the version only produce the artifact.
+# See docs/RELEASING.md.
 
 on:
   push:
     branches: [main]
   pull_request:
-  workflow_call:
-    outputs:
-      version:
-        description: Version from package.json
-        value: ${{ jobs.test.outputs.version }}
 
 permissions:
   contents: read
@@ -27,6 +26,7 @@ jobs:
     timeout-minutes: 20
     outputs:
       version: ${{ steps.version.outputs.version }}
+      new-release: ${{ steps.release.outputs.new }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -35,15 +35,36 @@ jobs:
           node-version: 22
           cache: npm
 
+      - name: Version
+        id: version
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+
+      # Runs on pull requests too, so a version bump without a CHANGELOG.md section fails before
+      # the merge instead of after it.
+      - name: Release check (is this version released yet?)
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if out=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$VERSION" -q .html_url 2>&1); then
+            echo "v$VERSION is already released ($out). Merging to main publishes no release;"
+            echo "bump the version in package.json and CHANGELOG.md to release."
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          elif grep -q 'HTTP 404' <<< "$out"; then
+            node tools/release-notes.js "v$VERSION" > /dev/null
+            echo "::notice::v$VERSION is not released yet. Merging to main publishes it."
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::Could not check the releases: $out"
+            exit 1
+          fi
+
       - name: Install dependencies
         run: npm ci
 
       - name: Install Chromium for the tests
         run: npx playwright install --with-deps chromium
-
-      - name: Version
-        id: version
-        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
 
       - name: Test (fixtures, CLI export, viewer, extension build and end-to-end tests)
         run: npm test
@@ -55,3 +76,59 @@ jobs:
           archive: false
           if-no-files-found: error
           retention-days: 30
+
+  release:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.test.outputs.new-release == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency:
+      group: release
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.test.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Release notes from CHANGELOG.md
+        run: node tools/release-notes.js "v$VERSION" release-notes.md
+
+      # The zip tested by the job above. skip-decompress keeps it a zip instead of unpacking it.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: chatgpt-export-${{ needs.test.outputs.version }}.zip
+          path: dist
+          skip-decompress: true
+
+      - name: Checksum
+        working-directory: dist
+        run: |
+          test -f "chatgpt-export-$VERSION.zip" || { ls -la; echo "::error::chatgpt-export-$VERSION.zip missing"; exit 1; }
+          unzip -l "chatgpt-export-$VERSION.zip" manifest.json > /dev/null
+          sha256sum "chatgpt-export-$VERSION.zip" > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Publish the GitHub release
+        run: |
+          if gh release view "v$VERSION" > /dev/null 2>&1; then
+            echo "::notice::v$VERSION was released by another run; nothing to do."
+            exit 0
+          fi
+          if git ls-remote --exit-code origin "refs/tags/v$VERSION" > /dev/null; then
+            git fetch --quiet --depth=1 origin "+refs/tags/v$VERSION:refs/tags/v$VERSION"
+            if [ "$(git rev-list -n 1 "v$VERSION")" != "$GITHUB_SHA" ]; then
+              echo "::error::Tag v$VERSION already exists on another commit. Bump the version in package.json."
+              exit 1
+            fi
+          fi
+          pre=()
+          if [[ "$VERSION" == 0.* ]]; then pre=(--prerelease); fi
+          gh release create "v$VERSION" \
+            "dist/chatgpt-export-$VERSION.zip" dist/SHA256SUMS.txt \
+            --target "$GITHUB_SHA" \
+            --title "ChatGPT Export v$VERSION" \
+            --notes-file release-notes.md \
+            "${pre[@]}"

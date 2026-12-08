@@ -1,4 +1,4 @@
-// Release helper used by .github/workflows/release.yml (and by hand before tagging):
+// Release helper used by .github/workflows/ci.yml (and by hand before merging a version bump):
 //   node tools/release-notes.js <tag> [outFile]
 // Checks that <tag> is "v" + package.json version and that CHANGELOG.md has a section for it,
 // then prints that section (or writes it to outFile) for the GitHub release notes.
