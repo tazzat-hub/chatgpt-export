@@ -1,9 +1,12 @@
 {
   "name": "gpt_export",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "Export ChatGPT chats (with interactive UI, uploads and generated files) for people and coding agents",
   "scripts": {
-    "export": "node tools/export.js"
+    "export": "node tools/export.js",
+    "build": "node tools/build-extension.js",
+    "build:zip": "node tools/build-extension.js --zip",
+    "icons": "node tools/make-icons.js"
   },
   "keywords": [],
   "author": "",
@@ -11,8 +14,13 @@
   "type": "commonjs",
   "dependencies": {
     "@highlightjs/cdn-assets": "^11.12.0",
+    "fflate": "^0.8.4",
     "lucide-static": "^1.89.0",
     "temml": "^0.14.0"
   },
-  "private": true
+  "private": true,
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "playwright": "^1.65.2"
+  }
 }

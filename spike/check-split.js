@@ -1,7 +1,7 @@
 // Spike check: split every assistant message's source and look for markup leaking into Markdown.
 // Usage: node spike/check-split.js <raw.json>...
 const fs = require('fs');
-const { splitSource } = require('../tools/source-md');
+const { splitSource } = require('../core/source-md');
 const LEAK = /<\/?(card|box|row|col|grid|svg|checkbox|button|text|title|caption|table|list|radio|slider|WritingBlock)\b|\{[#@][a-z]/;
 let msgs = 0, ui = 0, writing = 0, leaks = 0;
 const samples = [];

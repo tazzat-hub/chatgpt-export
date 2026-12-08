@@ -1,7 +1,7 @@
 // Print props and resolved state of a component kind. Usage: node spike/state.js raw.json Kind [chars] [max]
 const fs = require('fs');
-const { buildTree, withModules } = require('../tools/dil-node');
-const { moduleDeclarations } = require('../tools/source-md');
+const { buildTree, withModules } = require('../core/dil-tree');
+const { moduleDeclarations } = require('../core/source-md');
 const [, , file, kind, n = 1500, max = 2] = process.argv;
 let shown = 0;
 const walk = (node, id) => {

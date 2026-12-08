@@ -1,8 +1,8 @@
 // Spike check: compare source UI segments with rendered top-level UI items per message.
 // Usage: node spike/check-pairing.js <raw.json> [maxShown]
 const fs = require('fs');
-const { splitSource } = require('../tools/source-md');
-const { buildTree, uiItems } = require('../tools/dil-node');
+const { splitSource } = require('../core/source-md');
+const { buildTree, uiItems } = require('../core/dil-tree');
 const max = Number(process.argv[3] || 3);
 let shown = 0;
 for (const { body } of Object.values(JSON.parse(fs.readFileSync(process.argv[2], 'utf8')))) {

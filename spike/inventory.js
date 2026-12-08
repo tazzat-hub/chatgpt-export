@@ -1,5 +1,5 @@
 // Inventory: tags used (with prop names), resolved components, and componentResults shapes.
-const fs = require('fs'); const { buildTree, withModules } = require('../tools/dil-node'); const { moduleDeclarations } = require('../tools/source-md');
+const fs = require('fs'); const { buildTree, withModules } = require('../core/dil-tree'); const { moduleDeclarations } = require('../core/source-md');
 const tags = {}; const resolvedKinds = {};
 const walk = (n) => { if (typeof n !== 'object') return; const t = (tags[n.tag] ||= { n: 0, props: new Set() }); t.n++; Object.keys(n.props).forEach((k) => t.props.add(k)); n.children.forEach(walk); };
 for (const f of process.argv.slice(2)) for (const { body } of Object.values(JSON.parse(fs.readFileSync(f, 'utf8')))) for (const node of Object.values(body.mapping)) {

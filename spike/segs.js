@@ -1,5 +1,5 @@
 // Print splitSource segments of a message. Usage: node spike/segs.js raw.json idPrefix
-const fs = require('fs'); const { splitSource } = require('../tools/source-md');
+const fs = require('fs'); const { splitSource } = require('../core/source-md');
 const [, , file, id] = process.argv;
 for (const { body } of Object.values(JSON.parse(fs.readFileSync(file, 'utf8'))))
   for (const node of Object.values(body.mapping)) {

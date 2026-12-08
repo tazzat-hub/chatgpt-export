@@ -1,9 +1,9 @@
-// Node-side helpers for ChatGPT generative-UI blocks (metadata.model_dil_v2):
-// build the initial component tree, find top-level UI elements, and serialize SVG diagrams.
+// Helpers for ChatGPT generative-UI blocks (metadata.model_dil_v2), shared by the Node CLI and the
+// extension: build the initial component tree, find top-level UI elements, serialize SVG diagrams.
 //
-// NOTE: runs model-generated JS in a Node vm context. Acceptable for local tooling on your own
-// chats; the browser extension runs it in a sandboxed page instead.
-const vm = require('vm');
+// buildTree runs model-generated JS. The Node CLI passes a vm runner (tools/run-node.js); the
+// extension runs this inside its sandboxed page, where the default Function runner is used.
+const runWithFunction = (code, globals) => { const names = Object.keys(globals); return new Function(...names, code)(...names.map((n) => globals[n])); };
 
 const FRAG = '#fragment';
 const TEXT_TAGS = new Set(['text', 'title', 'caption', 'bold', 'italic', 'code', 'divider', 'spacer', 'table', 'list', 'math', 'blockquote', 'label', 'icon', 'badge']);
@@ -14,7 +14,7 @@ const TEXT_TAGS = new Set(['text', 'title', 'caption', 'bold', 'italic', 'code',
 const RESOLVED = ['Link', 'AsyncImage', 'AsyncImageGroup', 'Cite', 'FileCite', 'MemoryCite', 'DisplayAutomation', 'Entity', 'StockChart'];
 const resolvedNames = (dil, extra = []) => [...new Set([...RESOLVED, ...(dil.requiredComponents || []), ...extra])].filter((n) => /^[A-Z][\w$]*$/.test(n));
 
-function buildTree(dil, { extraComponents = [] } = {}) {
+function buildTree(dil, { extraComponents = [], run = runWithFunction } = {}) {
   let tree = null;
   const results = dil.appData?.opGenui?.componentResults || {};
   const resolved = (name) => (props) => ({ tag: '@' + name, props: props || {}, children: [].concat(props?.children ?? []), state: results[props?.__resolutionId]?.state ?? null });
@@ -26,7 +26,7 @@ function buildTree(dil, { extraComponents = [] } = {}) {
   const noop = () => 0;
   const sandbox = { __dil, DIL, GenUI: { copy() {}, sendMessage() {}, openUrl() {}, issueNewTurn() {} }, setTimeout: noop, setInterval: noop, clearTimeout: noop, clearInterval: noop, requestAnimationFrame: noop, cancelAnimationFrame: noop };
   for (const n of resolvedNames(dil, extraComponents)) sandbox[n] = resolved(n);
-  vm.runInContext(dil.code, vm.createContext(sandbox), { timeout: 2000 });
+  run(dil.code, sandbox);
   return normalize(tree);
 }
 

@@ -6,7 +6,29 @@ GPT generated for download, images (generated, Python charts, web images), the i
 draws in its answers, HTML apps it writes, charts, maps, citations, scheduled tasks, hidden parts
 and every branch of edited or regenerated messages.
 
-Status: spike. Goal is a Chrome extension (MV3, WXT). Chat data never goes into this repo.
+Status: working Chrome extension (MV3), version 0.1.0, not published. Chat data never goes into this repo.
+
+## Install and use
+
+```sh
+npm install
+npm run build          # → dist/extension (npm run build:zip also writes dist/chatgpt-export-<version>.zip)
+```
+
+Chrome → `chrome://extensions` → Developer mode → **Load unpacked** → `dist/extension`. Open a chat on
+chatgpt.com and click the toolbar button. The exporter tab reads the chat, downloads its files, builds
+the export and offers **Save as .zip** or **Save to a folder…** (the folder is remembered; shift-click to
+pick another). Without a chat open, it can export a saved `conversation.json` (no files).
+
+How it works:
+
+- `content.js` (chatgpt.com) only fetches, same-origin with your session: the conversation JSON,
+  uploads, generated images and `sandbox:` files. Files go to the exporter in 8 MB chunks.
+- `exporter.html` orchestrates and fetches web images itself (host permission for images.openai.com).
+- `sandbox.html` runs the export core. It is a manifest sandbox page (own origin, no extension APIs,
+  no cookies), because the core runs model-generated code to build the UI outlines and SVGs.
+- Permissions: `scripting` (inject the content script into tabs opened before install), hosts
+  chatgpt.com, images.openai.com, *.oaiusercontent.com.
 
 ## What ChatGPT returns (verified 2026-12-08 on six real chats)
 
@@ -70,20 +92,25 @@ Component code is model-generated: the extension must run it in a sandboxed exte
 
 ## Layout
 
+- `extension/` — manifest, `background.js` (toolbar button), `content.js`, `exporter.*`, `sandbox.*`, icons.
+- `core/export-core.js` — payload → files of one chat folder (no file system; shared by CLI and extension).
+- `core/source-md.js`, `core/resolve.js`, `core/dil-tree.js` — see below.
+- `tools/build-extension.js` — bundles with esbuild into `dist/extension` (viewer, libraries and Lucide icons go into `assets.js`).
+- `tools/test-extension.js` — end-to-end test in Playwright's Chromium (offline: compares with the CLI; online: real chats with given cookies).
+- `tools/check-html.js` — opens exported chat.html files offline: page errors, failed UI, broken images, network requests.
 - `renderer/runtime.js` — DIL runtime, components, charts, maps, app iframes, DOM patching.
 - `renderer/markdown.js`, `renderer/chat.js`, `renderer/viewer.css` — the chat.html viewer.
-- `tools/export.js` — payloads → the folder above.
-- `tools/source-md.js` — splits message source into Markdown, UI, logic, writing, code and app segments.
-- `tools/resolve.js` — server components and widget tags → Markdown with URLs and local paths.
-- `tools/dil-node.js` — builds the component tree in Node; pairs UI elements; text outline; SVG.
+- `tools/export.js` — CLI: saved payloads → the folder above (Node vm runs model code, `tools/run-node.js`).
+- `core/source-md.js` — splits message source into Markdown, UI, logic, writing, code and app segments.
+- `core/resolve.js` — server components and widget tags → Markdown with URLs and local paths.
+- `core/dil-tree.js` — builds the component tree; pairs UI elements; text outline; SVG.
 - `tools/browser-download.js` — in-page downloader (uploads, generated, sandbox files).
 - `tools/downloads.js` — spike glue: Playwright job → files + `downloads.json`.
 - `spike/` — investigation and check scripts (`check-pairing.js`, `md-audit.js`, `inventory.js`, …).
 
-## Try it
+## CLI (without the extension)
 
 ```sh
-npm install
 # raw.json: { "<conversationId>": { "status": 200, "body": <payload> } }
 node tools/export.js <outDir> <raw.json>...
 node tools/downloads.js job <outDir>/<chat> job.js     # run job.js in a logged-in page (Playwright)
@@ -94,6 +121,18 @@ node spike/serve.js <outDir> 8765                      # or open chat.html direc
 
 ## Results (six chats, 2026-12-08)
 
+Extension, end to end in Playwright's Chromium with a real session:
+
+- Both fixture chats and the four older chats exported through the toolbar flow: 250/250 files
+  downloaded (uploads, generated images, sandbox files, 176 web images), 0 build errors.
+- chat.html of all six opened offline: 0 page errors, 0 failed UI blocks, 0 broken images, 0 network
+  requests. chat.md: 0 broken local links.
+- Same payload, no downloads: the extension's zip is byte-identical to the CLI output (160/160 and 6/6
+  files); "Save to a folder" writes the same files.
+
+CLI and viewer:
+
+
 - Every answer renders (0 failures, 0 unknown components, 0 page errors); 345 UI elements exported
   as code and all 345 as standalone HTML.
 - Fixture chats: to-do app, live search, 3-step form wizard, sliders, stopwatch/countdown app,
@@ -103,6 +142,8 @@ node spike/serve.js <outDir> 8765                      # or open chat.html direc
 
 ## Not done yet
 
-- The Chrome extension itself (downloads, sandboxed viewer, packaging).
+- Chrome Web Store packaging and listing; exporting many chats at once.
+- Model code in the sandbox has no time limit (the CLI's vm has 2 s); a block that loops forever
+  would hang the export.
 - App (MCP) widgets: tool results are exported; the app's own HTML template is not in the payload.
 - Mermaid code blocks are shown as code, not drawn.
