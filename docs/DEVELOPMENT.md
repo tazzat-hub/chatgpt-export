@@ -32,9 +32,10 @@ npm test                            # everything CI runs; ~1-2 minutes
 2. `chrome://extensions` → Developer mode → **Load unpacked** → `dist/extension`. Once only; after
    that, rebuild and click the reload icon on the extension card.
 3. Reload any open chatgpt.com tab after reloading the extension, so it gets the new content
-   script (the exporter also injects it into tabs opened before install).
-4. Open a chat and click the toolbar button. The exporter tab's log (**Copy error details**) and
-   its DevTools console show what happened; the sandbox page is a separate frame in DevTools.
+   script (the panel also injects it into tabs opened before install).
+4. Click the toolbar button: the side panel opens. Its **Log** (bottom of the panel) and its
+   DevTools (right-click in the panel → Inspect) show what happened; the sandbox page is a separate
+   frame there. The same page also opens in a tab at `chrome-extension://<id>/panel.html`.
 
 ## Where things live
 
@@ -44,8 +45,8 @@ npm test                            # everything CI runs; ~1-2 minutes
 | UI element trees, outlines, SVG | `core/dil-tree.js`; loop guard `core/guard.js` |
 | How `chat.html` looks and behaves | `renderer/` (`chat.js`, `controls.js`, `runtime.js`, `markdown.js`, `viewer.css`) |
 | Fetching from ChatGPT, downloads | `extension/content.js` |
-| Exporter page: steps, errors, retries, saving | `extension/exporter-entry.js`, `exporter.html`, `exporter.css` |
-| Toolbar button, permissions | `extension/background.js`, `extension/manifest.json` |
+| Side panel: picker, overview, steps, errors, retries, saving | `extension/panel-entry.js`, `panel.html`, `panel.css` (all styling) |
+| Toolbar button (opens the side panel), permissions | `extension/background.js`, `extension/manifest.json` |
 | Bundling, bundled libraries, licence notices | `tools/build-extension.js` |
 
 `core/` has no file system or browser dependency: the Node CLI (`tools/export.js`) and the
@@ -61,11 +62,14 @@ extension's sandbox page run the same code, and the tests check that both produc
 3. **Viewer checks** (`test/check-viewer.js`): opens each `chat.html` offline in Chromium and checks
    UI, charts, Mermaid, math, the version switcher, the broken-code cases, no network requests.
 4. **Extension build** (with the zip).
-5. **Offline:** the extension's zip equals the CLI output byte for byte; save to a folder.
-6. **Mock, demo** and 7. **mock, edge cases:** the toolbar flow with a fake ChatGPT tab that serves
-   the payload and file contents (downloads, chunking, final export).
-8. **Errors:** logged out, chat not found, security check, closed tab, rate limit with retry,
-   deleted file with "Retry failed downloads", bad input files.
+5. **Offline:** export from a file in the panel; the zip equals the CLI output byte for byte; save
+   to folder, the folder row, Reset.
+6. **Mock, demo** and 7. **mock, edge cases:** the side panel with a fake ChatGPT tab that serves
+   the payload, recent chats and file contents: picker, nothing fetched before a chat is chosen,
+   overview counts, Prepare, downloads, chunking, final export.
+8. **Errors:** logged out (and Copy error details without the chat id), chat not found, security
+   check, closed tab, recent chats while logged out, no ChatGPT tab ("Open ChatGPT"), rate limit with
+   retry, Cancel, deleted file with "Retry failed downloads", bad input files.
 
 Run one part on its own: `node tools/test-extension.js <offline|mock|errors> <workDir> test/fixtures/demo.json`
 (after `npm run build`), or `node test/check-viewer.js <dir with exported chats>`.
@@ -89,7 +93,7 @@ chats by hand:
 - **In the browser:** load the built extension, export chats with uploads, generated files, UI
   elements, Mermaid and math, and open `chat.html` and `chat.md`.
 - **Scripted:** `node tools/test-extension.js online <workDir> <cookies.json> <conversationId>...`
-  exports chats through the real toolbar flow. `cookies.json` is a Playwright cookie list from a
+  picks each chat from "Open tabs" in the panel and exports it. `cookies.json` is a Playwright cookie list from a
   logged-in chatgpt.com session; delete it afterwards. Set `UA` to your browser's user agent if
   ChatGPT shows a security check.
 - **Audits on exported folders:** `node tools/check-html.js <chatFolder>...` (page errors, failed
@@ -107,7 +111,7 @@ data and a session that can act as you.
 
 - **No real chat data in the repo**: not in fixtures, screenshots, tests, commit messages or issues.
 - **Model code runs only in sandboxes:** the extension's `sandbox.html`, Node `vm` in the CLI, and
-  sandboxed iframes in `chat.html`. Never in the content script or the exporter page.
+  sandboxed iframes in `chat.html`. Never in the content script or the side panel page.
 - **`chat.html` works offline:** no network requests; every library it needs is inlined or shipped
   next to it.
 - **New bundled library:** add its licence to `THIRD_PARTY_NOTICES.txt` in

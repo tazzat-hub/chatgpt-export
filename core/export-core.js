@@ -450,7 +450,8 @@ ${libs.html}${libs.tag('')}<script>${env.asset('markdown.js')}</script>
   const manifest = { conversation_id: id, title: body.title, files: [...files.values()], generated_files: [...generated.values()], web_images: [...webImages.values()], tool_outputs: toolNo };
   write('manifest.json', JSON.stringify(manifest, null, 2));
   if (Object.keys(dl).length) write('downloads.json', JSON.stringify(dl, null, 2));
-  const summary = { dir: folderName(id, body), turns: chat.turns.length, files: files.size, generated: generated.size, webImages: webImages.size, tools: toolNo, ...stats, htmlKB: Math.round(html.length / 1024), mdKB: Math.round(md.join('\n').length / 1024) };
+  const mermaid = chat.turns.flatMap((t) => t.parts || []).reduce((n, p) => n + ((p.markdown || '').match(/```mermaid\b/gi) || []).length, 0);
+  const summary = { dir: folderName(id, body), turns: chat.turns.length, userTurns: chat.turns.filter((t) => t.role === 'user').length, versions: chat.versions.length, mermaid, files: files.size, generated: generated.size, webImages: webImages.size, tools: toolNo, ...stats, htmlKB: Math.round(html.length / 1024), mdKB: Math.round(md.join('\n').length / 1024) };
   return { dir: folderName(id, body), files: out, manifest, summary };
 }
 

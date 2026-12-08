@@ -83,21 +83,33 @@ Quirks:
 
 ## Extension
 
+- **`background.js`** makes the toolbar button open the side panel. Nothing else runs in the
+  background.
+- **`panel.html`** (side panel) does everything, and only when the user asks:
+  - **Picker:** ChatGPT tabs from `chrome.tabs.query` (titles come with the chatgpt.com host
+    permission) and recent chats from `/backend-api/conversations` through a ChatGPT tab.
+  - **Overview:** reads the chosen chat and runs the export core once without downloads, to count
+    messages, files, UI elements, diagrams and tool calls.
+  - **Prepare:** downloads the files (web images directly, with host permission), retries rate
+    limits, server errors and network errors, then builds the export. **Cancel** stops it.
+  - **Save:** as a zip, or into a folder whose handle is remembered in IndexedDB until **Reset**.
+  - **Errors:** every failure is explained, with **Copy error details** only when something failed.
+  The side panel stays open while the user works in the page, so an export isn't lost on a click
+  elsewhere (a popup would close).
 - **`content.js`** runs on chatgpt.com. It only fetches, same-origin with the user's session: the
-  conversation, uploads, generated images and `sandbox:` files. It never runs model code. Files go
-  to the exporter in 8 MB chunks.
-- **`exporter.html`** orchestrates the export and fetches web images itself (host permission). It
-  retries rate limits, server errors and network errors, and explains every failure.
+  recent-chats list, the conversation, uploads, generated images and `sandbox:` files. It never
+  runs model code. Files go to the panel in 8 MB chunks.
 - **`sandbox.html`** is a manifest sandbox page (own origin, no extension APIs, no cookies) and runs
   the export core. It is sandboxed because the core runs model-generated code to build the UI
   outlines and SVGs.
 - **Permissions:**
+  - `sidePanel`: the panel.
   - `scripting`: inject the content script into tabs opened before install.
   - Hosts chatgpt.com, images.openai.com, *.oaiusercontent.com.
 
 ## Code layout
 
-- `extension/`: manifest, `background.js` (toolbar button), `content.js`, `exporter.*`, `sandbox.*`, icons.
+- `extension/`: manifest, `background.js` (toolbar button → side panel), `panel.*` (side panel; `panel-entry.js` is its code), `content.js`, `sandbox.*`, icons.
 - `core/export-core.js`: payload → files of one chat folder (no file system; shared by the CLI and the extension).
 - `core/source-md.js`: splits message source into Markdown, UI, logic, writing, code and app segments.
 - `core/resolve.js`: server components and widget tags → Markdown with URLs and local paths.

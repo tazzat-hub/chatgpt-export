@@ -9,6 +9,16 @@ and match `package.json`. Release process: [docs/RELEASING.md](docs/RELEASING.md
   panel with search (highlighted matches, opens collapsed sections), filters by kind of content,
   the theme switch, expand/collapse all, jump to top/bottom and an outline of your messages.
   Shortcuts: `/` search, j / k next/previous message.
+- The extension opens as a **side panel** instead of a new tab. It lists the chat in the current
+  tab, other open ChatGPT tabs and your recent chats (with search); with no ChatGPT tab open it
+  offers **Open ChatGPT**.
+- Nothing is downloaded until you ask: picking a chat shows an overview (messages, files to
+  download, UI elements, diagrams, tool calls, versions), then **Prepare export** downloads and
+  builds it; **Cancel** stops it.
+- **Save to folder** shows the remembered folder ("Saving to: …") with **Change** and **Reset**.
+- **Copy error details** appears only when something failed, and leaves out the chat id, title and
+  the names of files that downloaded fine.
+- Fixed: an empty chat list showed on the "export from a file" page.
 
 ## 0.1.0 — 2026-12-08
 

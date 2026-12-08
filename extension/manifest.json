@@ -5,11 +5,44 @@
   "version": "0.1.0",
   "description": "Export a ChatGPT chat to a folder: interactive chat.html that works offline, chat.md for coding agents, uploads and generated files.",
   "minimum_chrome_version": "116",
-  "action": { "default_title": "Export this ChatGPT chat" },
-  "background": { "service_worker": "background.js" },
-  "permissions": ["scripting"],
-  "host_permissions": ["https://chatgpt.com/*", "https://images.openai.com/*", "https://*.oaiusercontent.com/*"],
-  "content_scripts": [{ "matches": ["https://chatgpt.com/*"], "js": ["content.js"], "run_at": "document_idle" }],
-  "sandbox": { "pages": ["sandbox.html"] },
-  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" }
+  "action": {
+    "default_title": "Open ChatGPT Export"
+  },
+  "side_panel": {
+    "default_path": "panel.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": [
+    "sidePanel",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://chatgpt.com/*",
+    "https://images.openai.com/*",
+    "https://*.oaiusercontent.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://chatgpt.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "sandbox": {
+    "pages": [
+      "sandbox.html"
+    ]
+  },
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  }
 }

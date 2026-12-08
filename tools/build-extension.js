@@ -15,7 +15,7 @@ fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });
 
 // Static files
-for (const f of ['manifest.json', 'background.js', 'content.js', 'exporter.html', 'exporter.css', 'sandbox.html']) fs.copyFileSync(path.join(src, f), path.join(out, f));
+for (const f of ['manifest.json', 'background.js', 'content.js', 'panel.html', 'panel.css', 'sandbox.html']) fs.copyFileSync(path.join(src, f), path.join(out, f));
 fs.cpSync(path.join(src, 'icons'), path.join(out, 'icons'), { recursive: true });
 const manifest = JSON.parse(read(path.join(src, 'manifest.json')));
 manifest.version = require('../package.json').version;
@@ -40,7 +40,7 @@ fs.writeFileSync(path.join(out, 'assets.js'), `globalThis.EXPORT_ASSETS=${JSON.s
 // Bundles
 const common = { bundle: true, format: 'iife', platform: 'browser', target: 'chrome116', legalComments: 'none', logLevel: 'warning' };
 esbuild.buildSync({ ...common, entryPoints: [path.join(src, 'sandbox-entry.js')], outfile: path.join(out, 'sandbox.js') });
-esbuild.buildSync({ ...common, entryPoints: [path.join(src, 'exporter-entry.js')], outfile: path.join(out, 'exporter.js') });
+esbuild.buildSync({ ...common, entryPoints: [path.join(src, 'panel-entry.js')], outfile: path.join(out, 'panel.js') });
 
 // Licences of the libraries shipped inside the extension (and inside every export)
 const shipped = ['lucide-static', 'temml', '@highlightjs/cdn-assets', 'mermaid', 'fflate', 'acorn'];
@@ -53,7 +53,7 @@ const notices = shipped.map((p) => {
 fs.writeFileSync(path.join(out, 'THIRD_PARTY_NOTICES.txt'), `Third-party software included in this extension and in the exports it creates:\n\n${notices.join(`\n${'-'.repeat(72)}\n\n`)}`);
 
 const size = (f) => `${(fs.statSync(path.join(out, f)).size / 1024).toFixed(0)} KB`;
-console.log(`built ${path.relative(root, out)} v${manifest.version}: assets.js ${size('assets.js')}, sandbox.js ${size('sandbox.js')}, exporter.js ${size('exporter.js')}`);
+console.log(`built ${path.relative(root, out)} v${manifest.version}: assets.js ${size('assets.js')}, sandbox.js ${size('sandbox.js')}, panel.js ${size('panel.js')}`);
 
 if (process.argv.includes('--zip')) {
   const { zipSync } = require('fflate');

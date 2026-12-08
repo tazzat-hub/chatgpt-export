@@ -2,7 +2,7 @@
 //   node test/run.js            (npm test)
 // 1. fixtures are up to date with test/fixtures/make-demo.js
 // 2. CLI export of the fixtures, then the viewer checks (test/check-viewer.js)
-// 3. extension build, then extension tests: offline (= CLI output), mock (toolbar flow with a fake
+// 3. extension build, then extension tests: offline (= CLI output), mock (side panel with a fake
 //    ChatGPT tab, downloads), errors (failure scenarios and file input)
 const { execFileSync } = require('child_process');
 const fs = require('fs');
@@ -23,8 +23,8 @@ const steps = [
   ['viewer checks', () => node('test/check-viewer.js', path.join(work, 'cli'))],
   ['extension build', () => node('tools/build-extension.js', '--zip')],
   ['extension: offline (same as CLI) and save to folder', () => node('tools/test-extension.js', 'offline', path.join(work, 'offline'), fixtures[0])],
-  ['extension: toolbar flow with a fake ChatGPT tab (demo)', () => node('tools/test-extension.js', 'mock', path.join(work, 'mock'), fixtures[0])],
-  ['extension: toolbar flow with a fake ChatGPT tab (edge cases)', () => node('tools/test-extension.js', 'mock', path.join(work, 'mock-edge'), fixtures[1])],
+  ['extension: side panel with a fake ChatGPT tab (demo)', () => node('tools/test-extension.js', 'mock', path.join(work, 'mock'), fixtures[0])],
+  ['extension: side panel with a fake ChatGPT tab (edge cases)', () => node('tools/test-extension.js', 'mock', path.join(work, 'mock-edge'), fixtures[1])],
   ['extension: error scenarios', () => node('tools/test-extension.js', 'errors', path.join(work, 'errors'), fixtures[0])],
 ];
 

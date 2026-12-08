@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ChatGPT Export</title>
+<link rel="stylesheet" href="panel.css">
+</head>
+<body>
+<!-- Side panel. One screen (section.screen) is visible at a time; panel-entry.js switches them.
+     Markup is kept plain on purpose: the visual design lives in panel.css only. -->
+<header class="px-header">
+  <img class="px-logo" src="icons/32.png" alt="" width="24" height="24">
+  <div class="px-brand"><span class="px-name">ChatGPT Export</span> <span id="version" class="px-version"></span></div>
+</header>
+
+<main class="px-main">
+  <!-- Looking for ChatGPT tabs -->
+  <section id="s-loading" class="screen">
+    <p class="px-muted">Looking for ChatGPT tabs…</p>
+  </section>
+
+  <!-- No ChatGPT tab open -->
+  <section id="s-empty" class="screen" hidden>
+    <div class="px-empty">
+      <h1 class="px-title">Open a chat on ChatGPT to export it</h1>
+      <p class="px-muted">No ChatGPT tab is open in Chrome.</p>
+      <button id="open-chatgpt" class="px-btn px-primary">Open ChatGPT</button>
+      <button class="px-link to-file">Export from a file…</button>
+    </div>
+  </section>
+
+  <!-- Chat picker -->
+  <section id="s-pick" class="screen" hidden>
+    <input id="q" class="px-search" type="search" placeholder="Search chats" autocomplete="off">
+    <div id="this-tab"></div>
+    <h2 class="px-section">Open tabs</h2>
+    <ul id="open-tabs" class="px-list"></ul>
+    <h2 class="px-section">Recent chats</h2>
+    <div id="recent-note" class="px-note" hidden></div>
+    <ul id="recent" class="px-list"></ul>
+    <button id="more" class="px-btn px-ghost" hidden>Load more</button>
+    <div class="px-foot"><button class="px-link to-file">Export from a file…</button></div>
+  </section>
+
+  <!-- Export from a file -->
+  <section id="s-file" class="screen" hidden>
+    <h1 class="px-title">Export from a file</h1>
+    <p class="px-muted px-small">Files in the chat are not downloaded this way. Accepted:</p>
+    <ul class="px-small px-muted">
+      <li>a saved <code>conversation.json</code> (ChatGPT's <code>/backend-api/conversation/&lt;id&gt;</code> response);</li>
+      <li><code>conversations.json</code> from ChatGPT's data export (Settings → Data controls → Export data).</li>
+    </ul>
+    <label id="drop" class="px-drop">
+      <span>Drop a .json file here, or click to choose</span>
+      <input type="file" id="json" accept=".json,application/json">
+    </label>
+    <p id="openerr" class="px-error" hidden></p>
+    <div id="file-pick" hidden>
+      <input id="fq" class="px-search" type="search" placeholder="Search chats in the file" autocomplete="off">
+      <ul id="file-chats" class="px-list"></ul>
+    </div>
+    <div class="px-foot"><button class="px-btn px-ghost back">Back</button></div>
+  </section>
+
+  <!-- Chat overview: read, nothing downloaded yet -->
+  <section id="s-overview" class="screen" hidden>
+    <h1 id="title" class="px-title"></h1>
+    <p id="dates" class="px-muted px-small"></p>
+    <p id="ov-status" class="px-muted"></p>
+    <ul id="stats" class="px-chips"></ul>
+    <details class="px-collapse">
+      <summary>What you'll get</summary>
+      <ul class="px-small">
+        <li><b>chat.html</b>: the chat as in ChatGPT, with its interactive UI; opens offline in any browser.</li>
+        <li><b>chat.md</b>: for coding agents: transcript with file paths and the source code of each UI element.</li>
+        <li><b>files/</b>: uploads, long pastes, generated images and downloads, web images.</li>
+        <li><b>ui/</b>: each UI element as source, as its own page and as SVG; plus the raw <b>conversation.json</b>.</li>
+      </ul>
+    </details>
+    <div class="px-foot px-sticky">
+      <button id="prepare" class="px-btn px-primary" disabled>Prepare export</button>
+      <button class="px-btn px-ghost back">Back</button>
+    </div>
+  </section>
+
+  <!-- Preparing -->
+  <section id="s-progress" class="screen" hidden>
+    <h1 id="ptitle" class="px-title"></h1>
+    <ol id="steps" class="px-steps"></ol>
+    <div class="px-bar"><div id="bar"></div></div>
+    <p id="current" class="px-mono px-small px-muted"></p>
+    <div class="px-foot px-sticky"><button id="cancel" class="px-btn px-ghost">Cancel</button></div>
+  </section>
+
+  <!-- Ready to save -->
+  <section id="s-result" class="screen" hidden>
+    <h1 id="ready" class="px-title"></h1>
+    <table id="summary" class="px-summary"></table>
+    <details id="problems" class="px-callout px-warn" hidden>
+      <summary id="problems-title"></summary>
+      <ul id="problems-list" class="px-small"></ul>
+      <button class="px-btn px-ghost copy-details">Copy error details</button>
+    </details>
+    <div class="px-actions">
+      <button id="zip" class="px-btn px-primary">Save as .zip</button>
+      <button id="folder" class="px-btn">Save to folder</button>
+    </div>
+    <div class="px-folder">
+      <span id="folder-label" class="px-small"></span>
+      <button id="folder-change" class="px-link">Change</button>
+      <button id="folder-reset" class="px-link" hidden>Reset</button>
+    </div>
+    <p id="saved" class="px-small" role="status"></p>
+    <button id="refetch" class="px-btn" hidden>Retry failed downloads</button>
+    <div class="px-foot"><button id="another" class="px-btn px-ghost">Export another chat</button></div>
+  </section>
+
+  <!-- Error -->
+  <section id="s-error" class="screen" hidden>
+    <div class="px-callout px-bad">
+      <h1 id="errtitle" class="px-title"></h1>
+      <p id="errhint"></p>
+    </div>
+    <div class="px-actions">
+      <button id="retry" class="px-btn px-primary">Try again</button>
+      <button class="px-btn copy-details">Copy error details</button>
+      <button class="px-btn px-ghost back">Back</button>
+    </div>
+  </section>
+
+  <details id="logbox" class="px-log">
+    <summary>Log</summary>
+    <pre id="log"></pre>
+  </details>
+  <p class="px-note-foot px-small px-muted">Everything stays on your computer.</p>
+</main>
+<iframe id="sandbox" src="sandbox.html" hidden></iframe>
+<script src="panel.js"></script>
+</body>
+</html>

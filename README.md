@@ -33,31 +33,35 @@ same way.
 
 ## Use
 
-1. Open a chat on [chatgpt.com](https://chatgpt.com).
-2. Click the **ChatGPT Export** button in the toolbar. A tab opens; it reads the chat, downloads its
-   files and builds the export.
-3. Click **Save as .zip**, or **Save to a folder…**. The folder is remembered for next time;
-   shift-click to pick another.
+1. Click the **ChatGPT Export** button in the toolbar. The side panel opens next to the page.
+2. Pick a chat: the one in the current tab, another open ChatGPT tab, or one of your recent chats
+   (search by title). With no ChatGPT tab open, **Open ChatGPT** opens one.
+3. The panel reads the chat and shows what the export will hold: messages, files to download, UI
+   elements, diagrams, tool calls. Nothing is downloaded yet.
+4. Click **Prepare export**. It downloads the chat's files and builds the export; **Cancel** stops it.
+5. Click **Save as .zip**, or **Save to folder**. The folder is remembered and shown ("Saving to:
+   …") until you click **Change** or **Reset**.
 
-Keep the ChatGPT tab open until the export has finished.
+Keep a ChatGPT tab open until the export has finished.
 
-![The exporter after a finished export](docs/screenshots/exporter.png)
+![The side panel after a finished export](docs/screenshots/exporter.png)
 
-With no chat open, the exporter can also take a file, but then the chat's files are not
-downloaded. It accepts:
+The panel can also export from a file (**Export from a file…**), but then the chat's files are
+not downloaded. It accepts:
 - a saved `conversation.json`;
 - `conversations.json` from ChatGPT's data export (Settings → Data controls → Export data). You
   pick the chat.
 
 ### When something goes wrong
 
-The exporter says what happened and what to do: you're logged out, the tab was closed, ChatGPT asked
+The panel says what happened and what to do: you're logged out, the tab was closed, ChatGPT asked
 for a security check, the chat is missing, or requests are rate-limited.
 
 - **Retries:** temporary errors are retried automatically.
 - **Missing files:** a file ChatGPT no longer has (deleted or expired) is listed, and the rest of
   the export still works. **Retry failed downloads** tries those files again.
-- **Reporting:** **Copy error details** copies the log for a bug report.
+- **Reporting:** **Copy error details** appears only when something failed. It copies the error
+  and the failed steps, without the chat's id, title or the names of files that downloaded fine.
 
 ![An error with its explanation](docs/screenshots/exporter-error.png)
 
