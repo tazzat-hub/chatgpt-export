@@ -130,7 +130,7 @@ jobs:
             gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"
           done
           pre=()
-          if [[ "$VERSION" == 0.* ]]; then pre=(--prerelease); fi
+          if [[ "$VERSION" == *-* ]]; then pre=(--prerelease); fi  # e.g. 0.2.0-beta.1
           url=$(gh release create "v$VERSION" \
             "dist/chatgpt-export-$VERSION.zip" dist/SHA256SUMS.txt \
             --draft \

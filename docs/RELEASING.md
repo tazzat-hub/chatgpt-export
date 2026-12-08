@@ -30,7 +30,8 @@ The tests need no ChatGPT account. CI runs `npm test` with these steps:
    - error scenarios: logged out, chat not found, security check, closed tab, rate limit with
      retry, a deleted file with "Retry failed downloads", and bad input files.
 
-Releases `v0.x` are marked as pre-releases.
+A version with a SemVer suffix (`0.2.0-beta.1`) becomes a pre-release; any other version becomes
+the latest release.
 
 ## Versioning
 
