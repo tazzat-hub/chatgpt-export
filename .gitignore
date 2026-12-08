@@ -1,0 +1,9 @@
+# Chat data is private: raw payloads, exports and downloaded files never go into git.
+raw/
+out/
+exports/
+*.conversation.json
+node_modules/
+.output/
+.wxt/
+dist/
