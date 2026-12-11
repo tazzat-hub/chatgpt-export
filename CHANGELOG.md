@@ -5,8 +5,9 @@ and match `package.json`. Release process: [docs/RELEASING.md](docs/RELEASING.md
 
 ## Unreleased
 
-- Standalone interactive UI pages share scripts and styles within each export, reducing folder size.
+## 0.2.0 — 2026-12-11
 
+- Standalone interactive UI pages share scripts and styles within each export, reducing folder size.
 - New side panel design (light and dark follow the system): header with a menu (Export from a
   file, Privacy), action buttons fixed at the bottom, a stepper while preparing, clearer result and
   error screens.
