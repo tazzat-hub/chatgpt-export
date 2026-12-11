@@ -199,6 +199,35 @@ function compare(aDir, bDir) {
         check(true, 'Export another chat returns to the picker');
         await page.close();
       }
+    } else if (mode === 'gallery') {
+      // Screenshots of every panel screen in light and dark (fake tab), for design review and docs:
+      // <workDir>/<screen>-<light|dark>.png. Not part of npm test.
+      const [[cid, { body }]] = Object.entries(JSON.parse(fs.readFileSync(args[0], 'utf8')));
+      const pick = async (p) => { await p.waitForSelector('#this-tab .px-card', { timeout: 20_000 }); await p.click('#this-tab .px-card'); };
+      const shots = [
+        ['0110-empty', { noChatgptTab: true }, (p) => visible(p, 's-empty')],
+        ['0120-picker', {}, (p) => p.waitForSelector('#recent .px-row')],
+        ['0125-picker-logged-out', { list: { ok: false, code: 'logged-out', error: 'not logged in' } }, (p) => p.waitForSelector('#recent-note:not([hidden])')],
+        ['0130-overview', {}, async (p) => { await pick(p); await p.waitForSelector('#prepare:not([disabled])'); await p.click('.px-collapse summary'); }],
+        ['0140-preparing', { slow: true }, async (p) => { await pick(p); await prepareFromOverview(p); await p.waitForSelector('#steps li.run'); }],
+        ['0150-ready-problems', { goneUntilRetry: true }, async (p) => { await pick(p); await prepareFromOverview(p); await visible(p, 's-result', 60_000); await p.click('#problems-title'); await p.click('#logbox summary'); }],
+        ['0160-error', { conv: { ok: false, code: 'logged-out', error: 'not logged in' } }, async (p) => { await pick(p); await visible(p, 's-error'); await p.click('#logbox summary'); }],
+        ['0170-file', {}, async (p) => { await p.waitForSelector('#this-tab .px-card'); await p.click('[data-for~="s-pick"] .to-file'); await visible(p, 's-file'); }],
+        ['0180-privacy', {}, async (p) => { await p.waitForSelector('#this-tab .px-card'); await p.click('#menu summary'); await p.click('#open-privacy'); await p.waitForSelector('#privacy:not([hidden])'); }],
+        ['0142-preparing-retry', { rateLimitFirst: true }, async (p) => { await pick(p); await prepareFromOverview(p); await p.waitForSelector('#waitnote:not([hidden])'); await p.$eval('#logbox', (d) => { d.open = true; }); }],
+      ];
+      for (const scheme of ['light', 'dark']) {
+        for (const [name, plan, go] of shots) {
+          const page = await mockPage(ctx, cid, body, plan);
+          await page.emulateMedia({ colorScheme: scheme });
+          await page.goto(panelUrl);
+          await go(page);
+          await page.waitForTimeout(300);
+          await page.screenshot({ path: path.join(work, `${name}-${scheme}.png`) });
+          await page.close();
+        }
+      }
+      check(true, `gallery: ${shots.length * 2} screenshots in ${work}`);
     } else if (mode === 'errors') {
       // Failure scenarios with the fake tab; each must end in a clear message, not a hang.
       const [[cid, { body }]] = Object.entries(JSON.parse(fs.readFileSync(args[0], 'utf8')));
@@ -215,7 +244,7 @@ function compare(aDir, bDir) {
         await pickThisTab(p);
         if (!/not logged in/.test(await errorText(p))) return false;
         if (shot) await p.screenshot({ path: shot });
-        await p.click('#s-error .copy-details');
+        await p.click('[data-for~="s-error"] .copy-details');
         const copied = await p.evaluate(() => window.__copied);
         return /Error: You are not logged in/.test(copied) && !copied.includes(cid) && !copied.includes(body.title);
       });

@@ -25,6 +25,7 @@ npm test                            # everything CI runs; ~1-2 minutes
 | `npm run export -- <outDir> <raw.json>...` | CLI export of saved payloads, no downloads. |
 | `npm run screenshots` | Regenerates `docs/screenshots/` from the demo chat. |
 | `npm run icons` | Regenerates `extension/icons/*.png` from the SVG in `tools/make-icons.js`. |
+| `npm run build && node tools/test-extension.js gallery <outDir> test/fixtures/edge.json` | Screenshots of every side panel screen, light and dark (design review). |
 
 ## Try a change in Chrome
 
@@ -114,9 +115,9 @@ data and a session that can act as you.
   sandboxed iframes in `chat.html`. Never in the content script or the side panel page.
 - **`chat.html` works offline:** no network requests; every library it needs is inlined or shipped
   next to it.
-- **No data leaves the computer:** the extension contacts only chatgpt.com, the OpenAI file hosts,
-  and the sites of web-search images in the chat (no cookies, nothing sent); no analytics, telemetry
-  or error reporting. What users are promised is
+- **No data leaves the computer:** the extension contacts only chatgpt.com and OpenAI's file
+  servers (the manifest's host permissions; don't add hosts); no analytics, telemetry or error
+  reporting. What users are promised is
   in [PRIVACY.md](PRIVACY.md); keep it true.
 - **New bundled library:** add its licence to `THIRD_PARTY_NOTICES.txt` in
   `tools/build-extension.js`, and only use licences compatible with open source (MIT, ISC, BSD,

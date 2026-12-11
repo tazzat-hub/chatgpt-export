@@ -75,6 +75,15 @@
     release: async (m) => { blobs.delete(m.token); return {}; },
   };
 
+  // The side panel keeps a port open while it uses this tab. When the last panel goes away (closed
+  // mid-export, browser closed), drop the file data it never collected.
+  let panels = 0;
+  chrome.runtime.onConnect.addListener((port) => {
+    if (port.name !== 'gpt-export') return;
+    panels++;
+    port.onDisconnect.addListener(() => { if (--panels <= 0) { panels = 0; blobs.clear(); } });
+  });
+
   chrome.runtime.onMessage.addListener((m, sender, reply) => {
     const h = m?.gptExport && handlers[m.type];
     if (!h) return false;

@@ -127,9 +127,9 @@ as tables, and the other versions of edited messages at the end.
 
 Everything happens on your computer. Full details: [docs/PRIVACY.md](docs/PRIVACY.md).
 
-- **No servers.** The extension has no backend. It only downloads: the chat from chatgpt.com (with
-  your existing login), its files from ChatGPT's file hosts, and web-search images from their sites.
-  It uploads nothing.
+- **No servers.** The extension has no backend. It only talks to chatgpt.com and OpenAI's file servers,
+  and only to download: the chat (with your existing login) and its files and images. It uploads
+  nothing, and Chrome blocks it from every other website.
 - **No tracking.** No account, no analytics, no error reporting.
 - **Local only.** Exports are written only to your disk, where you choose.
 - **Offline export.** `chat.html` contacts nothing by itself; only links you click and HTML apps

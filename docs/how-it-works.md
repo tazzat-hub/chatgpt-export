@@ -46,6 +46,8 @@ Quirks:
   ui/NNN-chart-k.json       chart specs; ui/NNN-stock-T.json stock chart data
   writing/NNN-k.md          writing blocks longer than 3,000 characters
   tool-outputs/NNN-*.txt    tool inputs/outputs longer than 4,000 characters (web search: result list)
+  assets/ui-viewer.css      shared stylesheet for the standalone UI pages in ui/
+  assets/ui-runtime.js      shared scripts for those pages, with extra local libraries as needed
   assets/mermaid.min.js     only when the chat has Mermaid diagrams (too large to inline)
   conversation.json         raw API payload (source of truth, all branches)
   manifest.json             every file with its source and download status

@@ -15,15 +15,51 @@ const plural = (n, w, ws = `${w}s`) => `${n} ${n === 1 ? w : ws}`;
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 $('version').textContent = `v${VERSION}`;
 
-// ---- log (local only; "Copy error details" sends a reduced version) ----
+// ---- log ----
+// Two records, both local only: the raw technical log (hidden #log; "Copy error details" sends a
+// reduced version) and the activity list people see, grouped by step (Stitch 0142/0160): time,
+// status, a plain message and the file name on a second line.
 const log = (...a) => { $('log').textContent += `[${new Date().toISOString().slice(11, 19)}] ${a.join(' ')}\n`; };
+const LEVELS = { done: 'Done', info: 'Info', retry: 'Retry', wait: 'Waiting', warn: 'Warning', fail: 'Failed' };
+let phase = 'Read chat'; // the step the activity entries belong to
+let activityCount = 0;
+function note(level, msg, sub, step = phase) {
+  const list = $('activity');
+  let group = list.lastElementChild;
+  if (!group || group.dataset.step !== step) {
+    group = el('li', 'px-ev-group'); group.dataset.step = step;
+    group.append(el('span', 'px-ev-step', step), el('ol'));
+    list.append(group);
+  }
+  const li = el('li', `px-ev ${level}`);
+  const body = el('span', 'msg', msg);
+  if (sub) body.append(el('span', 'sub', sub));
+  li.append(el('time', null, new Date().toTimeString().slice(0, 8)), el('span', 'lvl', LEVELS[level]), body);
+  group.lastElementChild.append(li);
+  $('activity-count').textContent = `(${++activityCount})`;
+  $('logbox').classList.add('has');
+}
+function clearActivity() { $('activity').replaceChildren(); activityCount = 0; $('activity-count').textContent = ''; $('logbox').classList.remove('has'); $('logbox').open = false; }
 window.addEventListener('unhandledrejection', (e) => log(`unhandled: ${e.reason?.stack || e.reason}`));
 window.addEventListener('error', (e) => log(`error: ${e.message}`));
 
 // ---- screens ----
 const SCREENS = ['s-loading', 's-empty', 's-pick', 's-file', 's-overview', 's-progress', 's-result', 's-error'];
 let screen = 's-loading';
-function show(id) { screen = id; for (const s of SCREENS) $(s).hidden = s !== id; document.body.dataset.screen = id; }
+function show(id) {
+  screen = id; for (const s of SCREENS) $(s).hidden = s !== id; document.body.dataset.screen = id;
+  $('activity-title').textContent = id === 's-error' ? 'Details' : 'Activity';
+  $('menu').open = false;
+}
+document.addEventListener('click', (e) => { if (!$('menu').contains(e.target)) $('menu').open = false; });
+
+// ---- privacy sheet (menu → Privacy) ----
+const privacy = (open) => { $('privacy').hidden = !open; $('menu').open = false; if (open) $('privacy-done').focus(); };
+$('open-privacy').addEventListener('click', () => privacy(true));
+$('privacy-done').addEventListener('click', () => privacy(false));
+$('privacy-x').addEventListener('click', () => privacy(false));
+$('privacy').addEventListener('click', (e) => { if (e.target === $('privacy')) privacy(false); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('privacy').hidden) privacy(false); });
 
 // ---- progress steps ----
 const STEPS = ['Read the chat', 'Find files', 'Download files', 'Build chat.html and chat.md'];
@@ -32,7 +68,7 @@ const step = (i, state, detail = '') => {
   const li = stepEls[i]; li.className = state; li.replaceChildren(STEPS[i]);
   if (detail) li.append(el('span', 'detail', detail));
 };
-const resetSteps = () => { stepEls.forEach((_, i) => step(i, '')); progress(0); $('current').textContent = ''; };
+const resetSteps = () => { stepEls.forEach((_, i) => step(i, '')); progress(0); $('current').textContent = ''; $('waitnote').hidden = true; $('bar').classList.remove('warn'); };
 const progress = (f) => { $('bar').style.width = `${Math.round(f * 100)}%`; };
 
 // ---- errors: what happened, and what to do ----
@@ -72,7 +108,12 @@ async function withRetry(fn, what) {
     try { return await fn(); } catch (e) {
       if (attempt >= 3 || !transient(e)) throw e;
       log(`retry ${attempt} ${what}: ${e.message}`);
+      const why = e.status === 429 ? 'ChatGPT rate limit' : fileReason(e);
+      const text = `Waiting ${attempt * 2} s: ${why} (retry ${attempt} of 2)`;
+      note('retry', text, what);
+      const w = $('waitnote'); w.textContent = text; w.hidden = false;
       await sleep(attempt * 2000);
+      w.hidden = true;
     }
   }
 }
@@ -88,6 +129,7 @@ function showError(e, { retry, back }) {
   $('errhint').textContent = hint;
   onRetry = retry; onBack = back;
   log(`ERROR ${e.code || ''} ${e.status || ''} ${e.stack || e.message}`);
+  note('fail', title);
   show('s-error');
 }
 $('retry').addEventListener('click', () => onRetry?.());
@@ -149,14 +191,26 @@ async function tabMsg(tabId, msg) {
   if (!r.ok) throw err(r.code, r.error, { status: r.status });
   return r;
 }
+// While the panel is open it holds a port to each tab it uses. When the panel closes (or the
+// browser does), the port disconnects and the content script drops any file data it still holds.
+const ports = new Map();
+function holdTab(tabId) {
+  if (ports.has(tabId)) return;
+  try {
+    const p = chrome.tabs.connect(tabId, { name: 'gpt-export' });
+    ports.set(tabId, p);
+    p.onDisconnect.addListener(() => { void chrome.runtime.lastError; ports.delete(tabId); });
+  } catch { /* tab gone: nothing to hold */ }
+}
 async function ensureContentScript(tabId) {
-  try { await tabMsg(tabId, { type: 'ping' }); return; } catch { /* inject below */ }
+  try { await tabMsg(tabId, { type: 'ping' }); holdTab(tabId); return; } catch { /* inject below */ }
   let tab;
   try { tab = await chrome.tabs.get(tabId); } catch { throw err('no-tab', 'the ChatGPT tab was closed'); }
   if (!IS_CHATGPT.test(tab.url || '')) throw err('not-chatgpt', `tab is on ${tab.url}`);
   // tab opened before the extension was installed or reloaded
   await chrome.scripting.executeScript({ target: { tabId }, files: ['content.js'] }).catch((e) => { throw err('no-tab', e.message); });
   await tabMsg(tabId, { type: 'ping' });
+  holdTab(tabId);
 }
 const chatgptTabs = () => chrome.tabs.query({ url: 'https://chatgpt.com/*' });
 async function activeTab() { const [t] = await chrome.tabs.query({ active: true, currentWindow: true }); return t; }
@@ -176,7 +230,8 @@ const fmtDate = (sec) => (sec ? new Date((typeof sec === 'number' ? sec * 1000 :
 const matches = (title) => { const q = $('q').value.trim().toLowerCase(); return !q || title.toLowerCase().includes(q); };
 function chatRow(c, meta, badge) {
   const li = el('li', 'px-row'); li.tabIndex = 0; li.dataset.id = c.id;
-  const t = el('span', 'px-row-title', c.title || 'Untitled chat');
+  const t = el('span', 'px-row-title');
+  t.append(el('span', 'px-row-name', c.title || 'Untitled chat'));
   if (badge) t.append(el('span', 'px-badge', badge));
   li.append(t);
   if (meta) li.append(el('span', 'px-row-meta', meta));
@@ -202,16 +257,16 @@ function renderPicker(act) {
   const here = chats.find((c) => c.active);
   const card = $('this-tab'); card.replaceChildren();
   if (here && matches(here.title)) {
-    const row = chatRow(here, 'Open in this tab', 'This tab'); row.className = 'px-card'; card.append(row);
+    const row = chatRow(here, null, 'This tab'); row.className = 'px-card'; card.append(row);
   }
   const others = chats.filter((c) => c !== here && matches(c.title));
-  $('open-tabs').replaceChildren(...(others.length ? others.map((c) => chatRow(c, 'Open in another tab', 'Open tab')) : [el('li', 'px-row-meta', chats.length > (here ? 1 : 0) ? 'No open chats match.' : 'No other chats are open in tabs.')]));
+  $('open-tabs').replaceChildren(...(others.length ? others.map((c) => chatRow(c, null, 'Open tab')) : [el('li', 'px-row-meta', chats.length > (here ? 1 : 0) ? 'No open chats match.' : 'No other chats are open in tabs.')]));
   const inTabs = new Set(chats.map((c) => c.id));
   const list = $('recent');
   if (recentState === 'loading' && !recent.length) { list.replaceChildren(...[1, 2, 3, 4].map(() => el('li', 'px-skeleton'))); return; }
   const rows = recent.filter((c) => !inTabs.has(c.id) && matches(c.title || '')).map((c) => chatRow(c, fmtDate(c.update_time || c.create_time)));
   list.replaceChildren(...rows);
-  if (recentState === 'done' && !rows.length && recent.length) list.append(el('li', 'px-row-meta', 'No recent chats match.'));
+  if (recentState === 'done' && !rows.length && recent.length) list.append(el('li', 'px-row-meta', `No chats match “${$('q').value.trim()}”.`));
   $('more').hidden = !(recentState === 'done' && (recentTotal == null ? recent.length % 50 === 0 && recent.length > 0 : recent.length < recentTotal));
 }
 async function loadRecent(reset) {
@@ -235,7 +290,7 @@ async function loadRecent(reset) {
         : `Could not load recent chats: ${explain(e)[0].toLowerCase()}.`;
     note.append(el('span', null, msg));
     if (via && (e.code === 'logged-out' || e.code === 'challenge')) {
-      const b = el('button', 'px-link', 'Show the ChatGPT tab'); b.onclick = () => chrome.tabs.update(via, { active: true }); note.append(b);
+      const b = el('button', 'px-btn px-secondary px-sm', e.code === 'logged-out' ? 'Open ChatGPT to log in' : 'Show the ChatGPT tab'); b.onclick = () => chrome.tabs.update(via, { active: true }); note.append(b);
     }
     const again = el('button', 'px-link', 'Try again'); again.onclick = () => loadRecent(true); note.append(again);
   }
@@ -253,7 +308,7 @@ chrome.tabs.onUpdated.addListener((id, info) => { if (info.url || info.title || 
 function backToPicker() { sel = null; state = null; result = null; recentState = recentState === 'loading' ? 'loading' : (recent.length ? 'done' : 'idle'); show('s-loading'); refreshPicker(); }
 
 // ---- export from a file ----
-for (const b of document.querySelectorAll('.to-file')) b.addEventListener('click', () => { $('openerr').hidden = true; show('s-file'); });
+for (const b of document.querySelectorAll('.to-file')) b.addEventListener('click', () => { run++; $('openerr').hidden = true; show('s-file'); });
 async function fromFile(f) {
   $('openerr').hidden = true; $('file-pick').hidden = true;
   let data;
@@ -293,7 +348,8 @@ const countKinds = (items) => {
   return Object.entries(c).map(([k, n]) => `${n} ${names[k][n === 1 ? 0 : 1]}`).join(', ') || 'none';
 };
 async function openChat(c) {
-  sel = c; state = null; result = null;
+  sel = c; state = null; result = null; // the previous export's data is dropped here (freed)
+  clearActivity(); phase = 'Read chat';
   show('s-overview');
   $('title').textContent = c.title || 'Untitled chat';
   $('dates').textContent = c.label ? `From ${c.label}` : '';
@@ -313,6 +369,7 @@ async function openChat(c) {
     if (sel !== c) return;
     state = { id: c.id, body, online: !c.body, via, plan, pending: plan.pending };
     log(`read: ${Object.keys(body.mapping).length} nodes; plan: ${plan.files.length} text files, ${plan.pending.length} downloads`);
+    note('done', `${c.body ? 'Opened the file' : 'Read the chat'}: ${plural(plan.summary.turns, 'message')}, ${plural(plan.pending.length, 'file')} to download`);
     renderOverview();
   } catch (e) {
     if (sel === c) showError(e, { retry: () => openChat(c), back: backToPicker });
@@ -360,6 +417,7 @@ let run = 0; // bumped by Cancel: work from an older run stops and its results a
 async function downloadAll(items, my) {
   let done = 0, failed = 0;
   const queue = [...items];
+  phase = 'Download files';
   step(2, 'run', `0/${items.length}`);
   const worker = async () => {
     for (let it; my === run && (it = queue.shift());) {
@@ -377,11 +435,12 @@ async function downloadAll(items, my) {
         failed++;
         state.downloads[it.key] = { status: 'failed', error: fileReason(e) };
         log(`FAIL ${it.path}: ${e.code || ''} ${e.status || ''} ${e.message}`);
+        note('fail', `Not downloaded: ${fileReason(e)}`, it.path);
         if (e.code === 'no-tab') queue.length = 0; // no point continuing without the tab
       }
       done++;
       step(2, 'run', `${done}/${items.length}${failed ? `, ${failed} failed` : ''}`);
-      progress(0.2 + 0.7 * (done / Math.max(1, items.length)));
+      progress(0.2 + 0.7 * (done / Math.max(1, items.length))); $('bar').classList.toggle('warn', failed > 0);
     }
   };
   await Promise.all([worker(), worker(), worker(), worker()]);
@@ -389,8 +448,10 @@ async function downloadAll(items, my) {
   $('current').textContent = '';
   const missing = items.length - (done - failed);
   step(2, missing ? 'warn' : 'done', `${items.length - missing}/${items.length} downloaded${missing ? `, ${missing} not downloaded (listed after the export)` : ''}`);
+  note(missing ? 'warn' : 'done', `${items.length - missing} of ${plural(items.length, 'file')} downloaded`, missing ? `${missing} not downloaded; they are listed in the export` : undefined);
 }
 async function build(my) {
+  phase = 'Build';
   step(3, 'run');
   const fin = await runExport(state.id, state.body, state.downloads, state.texts);
   if (my !== run) return;
@@ -398,6 +459,9 @@ async function build(my) {
   step(3, fin.summary.buildErrors.length ? 'warn' : 'done', `${fin.files.length + state.binaries.size} files${fin.summary.buildErrors.length ? `, ${fin.summary.buildErrors.length} UI element(s) with problems` : ''}`);
   progress(1);
   log('summary: ' + JSON.stringify(fin.summary));
+  for (const b of fin.summary.buildErrors) note('warn', 'A UI element could not be rebuilt; chat.html shows its text version', b);
+  note('done', `Built chat.html and chat.md: ${plural(fin.files.length + state.binaries.size, 'file')}`);
+  phase = 'Save';
   showResult();
 }
 async function prepare() {
@@ -406,10 +470,10 @@ async function prepare() {
   show('s-progress'); resetSteps();
   $('ptitle').textContent = $('title').textContent;
   step(0, 'done', state.online ? plural(state.plan.summary.turns, 'message') : 'from a file');
-  step(1, 'done', `${plural(state.pending.length, 'file')}: ${countKinds(state.pending)}`);
+  step(1, 'done', plural(state.pending.length, 'file')); log(`files: ${countKinds(state.pending)}`);
   progress(0.2);
   try {
-    if (!state.online) step(2, 'skip', 'skipped: exporting from a file (the files are listed in manifest.json)');
+    if (!state.online) { step(2, 'skip', 'skipped: exporting from a file (the files are listed in manifest.json)'); note('info', 'Files are not downloaded when exporting from a file', undefined, 'Download files'); }
     else if (state.pending.length) { await ensureContentScript(state.via); await downloadAll(state.pending, my); } else step(2, 'done', 'nothing to download');
     if (my !== run) return;
     await build(my);
@@ -418,7 +482,11 @@ async function prepare() {
   }
 }
 $('prepare').addEventListener('click', prepare);
-$('cancel').addEventListener('click', () => { run++; log('cancelled'); renderOverview(); show('s-overview'); });
+$('cancel').addEventListener('click', () => {
+  run++; log('cancelled'); note('info', 'Cancelled; the downloaded files were dropped');
+  state.binaries = new Map(); state.texts = {}; // free the memory now, not at the next export
+  renderOverview(); show('s-overview');
+});
 
 // ---- result ----
 const bytesOf = (s) => strToU8(s).length;
@@ -442,17 +510,17 @@ function showResult() {
   $('problems').hidden = !probs.length;
   if (probs.length) {
     $('problems-title').textContent = `${plural(probs.length, 'problem')}; the export is still usable`;
-    $('problems-list').replaceChildren(...probs.slice(0, 50).map((p) => el('li', null, p)), ...(probs.length > 50 ? [el('li', null, `… and ${probs.length - 50} more (see the log)`)] : []));
+    $('problems-list').replaceChildren(...probs.slice(0, 50).map(probItem), ...(probs.length > 50 ? [el('li', null, `… and ${probs.length - 50} more (see the log)`)] : []));
   }
   $('refetch').hidden = !(state.online && failed.length);
-  $('saved').textContent = '';
+  saved('');
   updateFolderRow();
   show('s-result');
 }
 $('refetch').addEventListener('click', async () => {
   const my = ++run;
   const items = state.pending.filter((it) => state.downloads[it.key]?.status === 'failed');
-  $('refetch').disabled = true; $('saved').textContent = '';
+  $('refetch').disabled = true; saved('');
   try {
     for (const it of items) delete state.downloads[it.key];
     show('s-progress');
@@ -462,9 +530,18 @@ $('refetch').addEventListener('click', async () => {
   } catch (e) { if (my === run) showError(e, { retry: () => $('refetch').click(), back: showResult }); } finally { $('refetch').disabled = false; }
 });
 $('another').addEventListener('click', () => { run++; backToPicker(); });
-for (const b of document.querySelectorAll('.back')) b.addEventListener('click', () => { if (screen === 's-error' && onBack) onBack(); else { run++; backToPicker(); } });
+for (const b of document.querySelectorAll('.back')) {
+  b.addEventListener('click', () => {
+    if (screen === 's-error' && onBack) onBack();
+    else { run++; backToPicker(); }
+  });
+}
 
 // ---- saving ----
+// A problem line "<file or place> — <reason>": the file in mono, the reason in words.
+const probItem = (p) => { const [what, ...why] = p.split(' — '); const li = el('li'); li.append(el('code', null, what)); if (why.length) li.append(el('span', null, why.join(' — '))); return li; };
+// The result screen's status line: ok (saved), bad (could not save), info (folder forgotten).
+function saved(msg, kind = 'ok') { const p = $('saved'); p.textContent = msg; p.hidden = !msg; p.className = `px-callout px-${kind} px-small`; }
 const STORED = /\.(png|jpe?g|gif|webp|avif|zip|gz|pdf|docx?|xlsx?|pptx?|mp[34]|mov|webm)$/i;
 function allFiles() {
   const out = [];
@@ -482,10 +559,10 @@ $('zip').addEventListener('click', () => {
     a.download = `${result.dir}.zip`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
-    $('saved').textContent = `Saved ${result.dir}.zip (${mb(zipped.length)})`;
+    saved(`Saved ${result.dir}.zip (${mb(zipped.length)})`); note('done', 'Saved as .zip', `${result.dir}.zip · ${mb(zipped.length)}`);
   } catch (e) {
     log(`zip: ${e.stack || e}`);
-    $('saved').textContent = e instanceof RangeError ? 'This chat is too large to zip in the browser. Use “Save to folder” instead.' : `Could not create the zip: ${e.message}`;
+    saved(e instanceof RangeError ? 'This chat is too large to zip in the browser. Use “Save to folder” instead.' : `Could not create the zip: ${e.message}`, 'bad');
   }
 });
 
@@ -523,24 +600,26 @@ async function writeTree(root, files) {
     const i = p.lastIndexOf('/');
     const fh = await (await dirOf(i < 0 ? '' : p.slice(0, i))).getFileHandle(p.slice(i + 1), { create: true });
     const w = await fh.createWritable(); await w.write(bytes); await w.close();
-    if (++n % 10 === 0) $('saved').textContent = `Writing… ${n}/${files.length}`;
+    if (++n % 10 === 0 || n === files.length) $('folder').textContent = `Writing ${n}/${files.length}`;
   }
 }
 const folderError = (e) => {
   log(`folder: ${e.stack || e}`);
   const why = { NotAllowedError: 'permission to write there was denied', NoModificationAllowedError: 'that folder is read-only', QuotaExceededError: 'the disk is full', InvalidModificationError: 'a file there is in use', SecurityError: 'Chrome does not allow saving into that folder (system folders are blocked); pick another one' }[e?.name];
-  $('saved').textContent = `Could not save: ${why || e.message}.`;
+  saved(`Could not save: ${why || e.message}.`, 'bad'); note('fail', `Could not save to the folder: ${why || e.message}`);
 };
 if (typeof showDirectoryPicker !== 'function') {
   for (const id of ['folder', 'folder-change']) { $(id).disabled = true; $(id).title = 'This browser cannot save into a folder; use Save as .zip.'; }
 }
 $('folder').addEventListener('click', async () => {
+  const b = $('folder');
   try {
     const parent = await parentFolder();
+    b.classList.add('busy'); saved('');
     const dir = await parent.getDirectoryHandle(result.dir, { create: true });
     await writeTree(dir, allFiles());
-    $('saved').textContent = `Saved to ${parent.name}/${result.dir}`;
-  } catch (e) { if (e?.name !== 'AbortError') folderError(e); }
+    saved(`Saved to ${parent.name}/${result.dir}`); note('done', 'Saved to folder', `${parent.name}/${result.dir}`);
+  } catch (e) { if (e?.name !== 'AbortError') folderError(e); } finally { b.classList.remove('busy'); b.textContent = 'Save to folder'; }
   updateFolderRow();
 });
 $('folder-change').addEventListener('click', async () => {
@@ -549,7 +628,7 @@ $('folder-change').addEventListener('click', async () => {
 });
 $('folder-reset').addEventListener('click', async () => {
   await kv('readwrite', (s) => s.delete('folder')).catch(() => {});
-  $('saved').textContent = 'Folder forgotten. Save to folder will ask again.';
+  saved('Folder forgotten. Save to folder will ask again.', 'info');
   updateFolderRow();
 });
 

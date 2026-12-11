@@ -5,12 +5,24 @@ and match `package.json`. Release process: [docs/RELEASING.md](docs/RELEASING.md
 
 ## Unreleased
 
+- Standalone interactive UI pages share scripts and styles within each export, reducing folder size.
+
+- New side panel design (light and dark follow the system): header with a menu (Export from a
+  file, Privacy), action buttons fixed at the bottom, a stepper while preparing, clearer result and
+  error screens.
+- The raw log is replaced by an **Activity** list (on errors: **Details**): time, status (Done,
+  Retry, Waiting, Warning, Failed), step and a plain message; file names on a second line.
+- Memory: **Cancel** frees the files downloaded so far; when the panel closes mid-export, the ChatGPT
+  tab drops the file data it still held.
 - Privacy note: the side panel says that everything runs on your computer and nothing is sent to
   any server; the new [docs/PRIVACY.md](docs/PRIVACY.md) lists what the extension reads, writes and
   never sends.
 - `chat.html`: image viewer (click any image; previous/next, Esc, "Open original"), and a floating
   panel with search (highlighted matches, opens collapsed sections), filters by kind of content,
   the theme switch, expand/collapse all, jump to top/bottom and an outline of your messages.
+- `chat.html` controls in the extension's design: "Search & view" button with the `/` shortcut, match
+  count inside the search box, amber highlights, Reset filters only while something is hidden, key
+  hints; on a phone the panel opens as a bottom sheet. The image viewer gets a caption bar.
   Shortcuts: `/` search, j / k next/previous message.
 - The extension opens as a **side panel** instead of a new tab. It lists the chat in the current
   tab, other open ChatGPT tabs and your recent chats (with search); with no ChatGPT tab open it

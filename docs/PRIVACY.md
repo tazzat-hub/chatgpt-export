@@ -9,7 +9,11 @@ backend, no account, no analytics and no tracking.**
 | --- | --- | --- |
 | Your chat list and the chat you export | chatgpt.com | In your open ChatGPT tab, with your existing login, the same requests the ChatGPT page makes. |
 | Uploads, generated images and files | ChatGPT's file hosts (chatgpt.com, `images.openai.com`, `*.oaiusercontent.com`) | Download links ChatGPT gives for that chat. |
-| Images shown in web-search answers | The websites those images come from | A plain image download without cookies, the same request your browser makes when ChatGPT shows them. |
+| Images shown in web-search answers | `images.openai.com`, where ChatGPT serves them | A plain image download without cookies. |
+
+That is the whole list: Chrome lets the extension reach only chatgpt.com and OpenAI's file
+servers (see [Permissions](#permissions)). An image that lives on another website can't be
+downloaded; the export lists it as not downloaded.
 
 Nothing is uploaded: these requests only download. The extension sends no chat text, file or
 usage data anywhere, and nothing reaches the extension's authors.

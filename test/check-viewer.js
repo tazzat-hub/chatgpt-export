@@ -148,9 +148,17 @@ async function controlsChecks(page) {
     await controlsChecks(page);
     check(!errors.length, `no page errors ${errors.join(' | ')}`);
     check(!remote.length, `no network requests ${remote.slice(0, 3).join(' ')}`);
-    const ui = await ctx.newPage(); const uiErr = []; ui.on('pageerror', (e) => uiErr.push(e.message));
-    await ui.goto(url(dirOf('Lisbon'), 'ui/001-1.html')); await ui.waitForTimeout(300);
-    check(/Lisbon trip budget/.test(await ui.textContent('body')) && !uiErr.length, 'standalone ui/001-1.html renders');
+    const ui = await ctx.newPage();
+    const uiErr = []; ui.on('pageerror', (e) => uiErr.push(e.message));
+    const uiAssets = new Set();
+    ui.on('response', (r) => {
+      if (r.ok() && r.url().startsWith('file:')) uiAssets.add(new URL(r.url()).pathname.split('/').pop());
+    });
+    await ui.goto(url(dirOf('Lisbon'), 'ui/001-1.html'));
+    await ui.locator('.d-card .d-button').nth(1).click();
+    check(/Lisbon trip budget/.test(await ui.textContent('body')) && /4 nights/.test(await ui.textContent('.d-card')) && !uiErr.length,
+      'standalone UI renders and responds to clicks offline');
+    check(['ui-viewer.css', 'ui-runtime.js'].every((name) => uiAssets.has(name)), 'standalone UI loads shared local styles and runtime');
   }
 
   // ---- edge ----

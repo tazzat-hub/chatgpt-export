@@ -9,6 +9,17 @@
   const btn = (cls, text, label) => { const b = el('button', cls, text); b.type = 'button'; if (label) { b.setAttribute('aria-label', label); b.title = label; } return b; };
   const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* file:// without storage */ } } };
   const visible = (e) => (e.checkVisibility ? e.checkVisibility() : !!e.getClientRects().length);
+  // Stroke icons (24px grid, currentColor), drawn once per use.
+  const ICONS = {
+    search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+    up: '<path d="m18 15-6-6-6 6"/>', down: '<path d="m6 9 6 6 6-6"/>',
+    left: '<path d="m15 18-6-6 6-6"/>', right: '<path d="m9 18 6-6-6-6"/>',
+    close: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+    external: '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+  };
+  const icon = (name) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.setAttribute('class', 'cx-icon'); s.innerHTML = ICONS[name]; return s; };
+  const iconBtn = (cls, name, label) => { const b = btn(cls, null, label); b.append(icon(name)); return b; };
+  const kbd = (k) => el('kbd', 'cx-kbd', k);
   const typing = (t) => t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
 
   const CATS = [
@@ -59,14 +70,16 @@
     const fig = el('figure', 'cx-lb-figure');
     const img = el('img', 'cx-lb-img'); img.alt = '';
     const cap = el('figcaption', 'cx-lb-caption');
-    fig.append(img, cap);
+    fig.append(img);
     const bar = el('div', 'cx-lb-bar');
     const count = el('span', 'cx-lb-count'); count.setAttribute('aria-live', 'polite');
-    const open = el('a', 'cx-lb-open', 'Open original'); open.target = '_blank'; open.rel = 'noopener';
-    bar.append(count, open);
-    const close = btn('cx-lb-close', '×', 'Close');
-    const prev = btn('cx-lb-prev', '‹', 'Previous image');
-    const next = btn('cx-lb-next', '›', 'Next image');
+    const open = el('a', 'cx-lb-open'); open.target = '_blank'; open.rel = 'noopener';
+    open.append(el('span', null, 'Open original'), icon('external'));
+    const meta = el('div', 'cx-lb-meta'); meta.append(count, open);
+    bar.append(cap, meta);
+    const close = iconBtn('cx-lb-close', 'close', 'Close image viewer (Esc)');
+    const prev = iconBtn('cx-lb-prev', 'left', 'Previous image');
+    const next = iconBtn('cx-lb-next', 'right', 'Next image');
     close.onclick = closeLightbox;
     prev.onclick = () => stepLightbox(-1);
     next.onclick = () => stepLightbox(1);
@@ -114,7 +127,7 @@
     }
     if (!panel) return;
     panel.querySelector('.cx-shown').textContent = `Showing ${n} of ${ts.length} messages`;
-    panel.querySelector('.cx-reset').disabled = !off.size;
+    panel.querySelector('.cx-reset').hidden = !off.size;
     for (const [cat] of CATS) {
       const c = cat === 'user' ? list.querySelectorAll('.turn.user').length : list.querySelectorAll(`[data-cx-cat~="${cat}"]`).length;
       const box = panel.querySelector(`.cx-filter[data-cat="${cat}"]`);
@@ -217,8 +230,8 @@
     const box = el('div', 'cx-section cx-search'); box.setAttribute('role', 'search');
     const input = el('input', 'cx-search-input'); input.type = 'search'; input.placeholder = 'Search this chat'; input.setAttribute('aria-label', 'Search this chat');
     const count = el('span', 'cx-search-count'); count.setAttribute('aria-live', 'polite');
-    const prev = btn('cx-search-prev', '↑', 'Previous match (Shift+Enter)');
-    const next = btn('cx-search-next', '↓', 'Next match (Enter)');
+    const prev = iconBtn('cx-search-prev', 'up', 'Previous match (Shift+Enter)');
+    const next = iconBtn('cx-search-next', 'down', 'Next match (Enter)');
     let t = 0;
     input.oninput = () => { clearTimeout(t); t = setTimeout(() => { query = input.value; runSearch(); revealMatch(); }, 120); };
     input.onkeydown = (e) => {
@@ -227,7 +240,10 @@
     };
     prev.onclick = () => stepSearch(-1);
     next.onclick = () => stepSearch(1);
-    box.append(input, count, prev, next);
+    const field = el('div', 'cx-search-field');
+    const glass = icon('search'); glass.classList.add('cx-search-icon');
+    field.append(glass, input, count, prev, next);
+    box.append(field);
     return box;
   }
 
@@ -267,7 +283,8 @@
   }
   function buildPanel() {
     const dock = el('div', 'cx-dock');
-    pill = btn('cx-pill', 'Search & view'); pill.setAttribute('aria-controls', 'cx-panel'); pill.title = 'Search, filters, theme (shortcut /)';
+    pill = btn('cx-pill', null, 'Search & view'); pill.setAttribute('aria-controls', 'cx-panel'); pill.title = 'Search, filters, theme (shortcut /)';
+    pill.append(icon('search'), el('span', 'cx-pill-label', 'Search & view'), kbd('/'));
     panel = el('section', 'cx-panel'); panel.id = 'cx-panel'; panel.setAttribute('aria-label', 'Viewer controls');
     pill.onclick = () => setPanel(panel.hidden);
     const actions = el('div', 'cx-section cx-actions');
@@ -275,12 +292,21 @@
     const collapse = btn('cx-collapse', 'Collapse all'); collapse.onclick = () => root.querySelectorAll('details.work').forEach((d) => { d.open = false; });
     const top = btn('cx-top', 'Top'); top.onclick = () => window.scrollTo({ top: 0 });
     const bottom = btn('cx-bottom', 'Bottom'); bottom.onclick = () => window.scrollTo({ top: document.documentElement.scrollHeight });
-    actions.append(expand, collapse, top, bottom);
-    const themeRow = el('div', 'cx-section cx-theme-row'); themeRow.append(el('span', 'cx-heading', 'Theme'), themeControl());
-    outline = el('nav', 'cx-section cx-outline'); outline.setAttribute('aria-label', 'Your messages');
-    outline.append(el('div', 'cx-heading', 'Your messages'), el('ol', 'cx-outline-list'));
-    panel.append(searchControl(), filterControl(), themeRow, actions, outline);
-    dock.append(panel, pill);
+    const grid = el('div', 'cx-action-grid'); grid.append(expand, collapse, top, bottom);
+    actions.append(el('div', 'cx-heading', 'Actions'), grid);
+    const themeRow = el('div', 'cx-section cx-theme-row'); themeRow.append(el('div', 'cx-heading', 'Theme'), themeControl());
+    // Phone layout: the panel is a bottom sheet with its own title and close button, over a backdrop.
+    const head = el('div', 'cx-sheet-head');
+    const close = iconBtn('cx-sheet-close', 'close', 'Close panel'); close.onclick = () => setPanel(false);
+    head.append(el('div', 'cx-sheet-handle'), el('span', 'cx-sheet-title', 'Search & view'), close);
+    const keys = el('div', 'cx-keys');
+    const hint = (parts, text) => { const s = el('span'); s.append(...parts, ' ' + text); return s; };
+    keys.append(hint([kbd('/')], 'search'), hint([kbd('j'), '/', kbd('k')], 'message'), hint([kbd('Esc')], 'close'));
+    const backdrop = el('div', 'cx-backdrop'); backdrop.onclick = () => setPanel(false);
+    outline = el('nav', 'cx-section cx-outline'); outline.setAttribute('aria-label', 'Outline of your messages');
+    outline.append(el('div', 'cx-heading', 'Outline'), el('ol', 'cx-outline-list'));
+    panel.append(head, searchControl(), filterControl(), themeRow, actions, outline, keys);
+    dock.append(backdrop, panel, pill);
     document.body.append(dock);
     setPanel(store.get('chat-export-panel') === 'open');
   }
