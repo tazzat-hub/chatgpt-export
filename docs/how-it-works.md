@@ -46,6 +46,8 @@ Quirks:
   ui/NNN-chart-k.json       chart specs; ui/NNN-stock-T.json stock chart data
   writing/NNN-k.md          writing blocks longer than 3,000 characters
   tool-outputs/NNN-*.txt    tool inputs/outputs longer than 4,000 characters (web search: result list)
+  assets/ui-viewer.css      shared stylesheet for the standalone UI pages in ui/
+  assets/ui-runtime.js      shared scripts for those pages, with extra local libraries as needed
   assets/mermaid.min.js     only when the chat has Mermaid diagrams (too large to inline)
   conversation.json         raw API payload (source of truth, all branches)
   manifest.json             every file with its source and download status
@@ -64,6 +66,11 @@ Quirks:
 - **Mermaid.** Code blocks get a **Diagram / Code** switch.
 - **Libraries.** Included only when a chat needs them: Lucide icons (just the ones used), Temml
   (LaTeX → MathML), highlight.js and Mermaid.
+- **Viewer controls.** `renderer/controls.js`: an image viewer (click any image), and a floating panel
+  with search, filters by kind of content, theme, expand/collapse and an outline of your messages.
+  It never changes the rendered messages (the runtime patches them): search uses the CSS Custom
+  Highlight API, filters hide pieces by the `data-cx-cat` that `chat.js` sets, through classes on
+  `<body>`. Shortcuts: `/` search, Esc, j / k next and previous message, ← / → in the image viewer.
 - **ChatGPT-only actions.** Actions that need ChatGPT (send a message, submit to ChatGPT) show a
   notice.
 
@@ -78,27 +85,39 @@ Quirks:
 
 ## Extension
 
+- **`background.js`** makes the toolbar button open the side panel. Nothing else runs in the
+  background.
+- **`panel.html`** (side panel) does everything, and only when the user asks:
+  - **Picker:** ChatGPT tabs from `chrome.tabs.query` (titles come with the chatgpt.com host
+    permission) and recent chats from `/backend-api/conversations` through a ChatGPT tab.
+  - **Overview:** reads the chosen chat and runs the export core once without downloads, to count
+    messages, files, UI elements, diagrams and tool calls.
+  - **Prepare:** downloads the files (web images directly, with host permission), retries rate
+    limits, server errors and network errors, then builds the export. **Cancel** stops it.
+  - **Save:** as a zip, or into a folder whose handle is remembered in IndexedDB until **Reset**.
+  - **Errors:** every failure is explained, with **Copy error details** only when something failed.
+  The side panel stays open while the user works in the page, so an export isn't lost on a click
+  elsewhere (a popup would close).
 - **`content.js`** runs on chatgpt.com. It only fetches, same-origin with the user's session: the
-  conversation, uploads, generated images and `sandbox:` files. It never runs model code. Files go
-  to the exporter in 8 MB chunks.
-- **`exporter.html`** orchestrates the export and fetches web images itself (host permission). It
-  retries rate limits, server errors and network errors, and explains every failure.
+  recent-chats list, the conversation, uploads, generated images and `sandbox:` files. It never
+  runs model code. Files go to the panel in 8 MB chunks.
 - **`sandbox.html`** is a manifest sandbox page (own origin, no extension APIs, no cookies) and runs
   the export core. It is sandboxed because the core runs model-generated code to build the UI
   outlines and SVGs.
 - **Permissions:**
+  - `sidePanel`: the panel.
   - `scripting`: inject the content script into tabs opened before install.
   - Hosts chatgpt.com, images.openai.com, *.oaiusercontent.com.
 
 ## Code layout
 
-- `extension/`: manifest, `background.js` (toolbar button), `content.js`, `exporter.*`, `sandbox.*`, icons.
+- `extension/`: manifest, `background.js` (toolbar button → side panel), `panel.*` (side panel; `panel-entry.js` is its code), `content.js`, `sandbox.*`, icons.
 - `core/export-core.js`: payload → files of one chat folder (no file system; shared by the CLI and the extension).
 - `core/source-md.js`: splits message source into Markdown, UI, logic, writing, code and app segments.
 - `core/resolve.js`: server components and widget tags → Markdown with URLs and local paths.
 - `core/dil-tree.js`: builds the component tree; pairs UI elements; text outline; SVG.
 - `core/guard.js`: endless-loop guard.
-- `renderer/`: the chat.html viewer (`runtime.js`, `markdown.js`, `chat.js`, `viewer.css`).
+- `renderer/`: the chat.html viewer (`runtime.js`, `markdown.js`, `chat.js`, `controls.js`, `viewer.css`).
 - `tools/export.js`: CLI, saved payloads → export folders (Node vm runs model code, `tools/run-node.js`).
 - `tools/build-extension.js`: esbuild bundle into `dist/extension` (viewer, libraries and icons go into `assets.js`).
 - `tools/test-extension.js`: end-to-end tests in Playwright's Chromium (offline, mock, errors, online).

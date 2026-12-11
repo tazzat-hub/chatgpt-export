@@ -5,7 +5,7 @@
 // No file system access here: everything is returned in a Map (relative path → string).
 //
 // env: {
-//   asset(name)          → text of renderer/<name> (viewer.css, runtime.js, markdown.js, chat.js)
+//   asset(name)          → text of renderer/<name> (viewer.css, runtime.js, markdown.js, controls.js, chat.js)
 //   lucide               → { has(name), body(name) } icon SVG bodies
 //   lib(name)            → text of 'temml', 'hljs', 'hljs-dark.css', 'hljs-light.css'
 //   downloads            → downloads.json record: key → { status, path, mime, size } | { status: 'failed', error }
@@ -33,7 +33,7 @@ const fence = (lang, text) => { const n = Math.max(2, ...((text.match(/`+/g) || 
 const folderName = (id, body) => `${slug(body.title)}_${id.slice(0, 8)}`;
 
 // Libraries included only when a chat needs them: Lucide icons (only the ones used), Temml (LaTeX →
-// MathML), highlight.js, Mermaid. Returns { html (inline scripts/styles), mermaid, tag(prefix) }.
+// MathML), highlight.js and Mermaid. Both viewers use the same library sources.
 function libsFor(env, blocks, markdownTexts) {
   const icons = {};
   for (const b of blocks) {
@@ -41,27 +41,32 @@ function libsFor(env, blocks, markdownTexts) {
     for (const s of strings) if (env.lucide.has(s) && !icons[s]) icons[s] = env.lucide.body(s);
   }
   const hasMath = blocks.some((b) => /__dil\.jsx\("math",\{"(?!key":"cdw:)/.test(b.code)) /* not the widget-fallback branch */ || markdownTexts.some((t) => /\$\$|\\\(|\\\[|(^|[^\\$\w])\$[^\s$\d][^$\n]*\$(?![\w$])/m.test(t));
-  let out = Object.keys(icons).length ? `<script>window.DIL_ICONS=${safeJson(icons)};</script>` : '';
-  if (hasMath) out += `<script>${env.lib('temml')}</script>`;
+  const scripts = [];
+  if (Object.keys(icons).length) scripts.push(['ui-icons.js', `window.DIL_ICONS=${safeJson(icons)};`]);
+  if (hasMath) scripts.push(['temml.min.js', env.lib('temml')]);
   const hasCode = blocks.some((b) => Object.values(b.widgets || {}).some((w) => w.category === 'code_block')) || markdownTexts.some((t) => /^\s*```/m.test(t));
+  let css = '';
   if (hasCode) {
     // dark colours by default, light colours scoped to the light theme (explicit or from the system)
     const scope = (css, pre) => css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/([^{}]+)\{/g, (m, sel) => `${sel.split(',').map((x) => `${pre} ${x.trim()}`).join(',')}{`);
     const light = env.lib('hljs-light.css');
-    out += `<style>${env.lib('hljs-dark.css')} ${scope(light, 'html[data-theme=light]')} @media (prefers-color-scheme: light){${scope(light, 'html:not([data-theme])')}} .hljs{background:transparent!important;padding:0}</style><script>${env.lib('hljs')}</script>`;
+    css = `${env.lib('hljs-dark.css')} ${scope(light, 'html[data-theme=light]')} @media (prefers-color-scheme: light){${scope(light, 'html:not([data-theme])')}} .hljs{background:transparent!important;padding:0}`;
+    scripts.push(['highlight.min.js', env.lib('hljs')]);
   }
   // Mermaid is large (~6 MB): shipped once as assets/mermaid.min.js next to chat.html, not inlined.
   const mermaid = blocks.some((b) => Object.values(b.widgets || {}).some((w) => w.category === 'code_block' && /^mermaid$/i.test(w.data?.language || ''))) || markdownTexts.some((t) => /^\s*(`{3,}|~{3,})\s*mermaid\b/mi.test(t));
-  return { html: out, mermaid, tag: (prefix) => (mermaid ? `<script src="${prefix}assets/mermaid.min.js"></script>` : '') };
+  return { css, scripts, mermaid };
 }
 
-function standaloneHtml(env, title, block, libs = '') {
+const scriptTag = (src) => `<script src="${src}"></script>`;
+
+function standaloneHtml(title, block, scripts) {
   // asset paths are relative to the chat folder; this file lives in ui/
   const assets = Object.fromEntries(Object.entries(block.assets || {}).map(([u, p]) => [u, `../${p}`]));
   return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>${title.replace(/</g, '&lt;')}</title><style>${env.asset('viewer.css')}</style></head>
+<html lang="en"><head><meta charset="utf-8"><title>${title.replace(/</g, '&lt;')}</title><link rel="stylesheet" href="../assets/ui-viewer.css"></head>
 <body><main><div class="msg-body" id="root"></div></main>
-${libs}<script>${env.asset('runtime.js')}</script>
+${scripts}
 <script>window.mountDilBlock(document.getElementById('root'), ${safeJson({ ...block, assets })});</script>
 </body></html>`;
 }
@@ -371,7 +376,7 @@ function exportConversation(id, body, env) {
           for (let n = (code.match(/<AppBlock\b/g) || []).length; n > 0; n--) { const w = apps[appNo++]?.[1]; if (w) extra.push(appLine(w)); }
           if (item) {
             const only = item.index;
-            deferred.push((libs) => write(`${base}.html`, standaloneHtml(env, `${body.title} · UI ${nnn}-${k}`, { ...block, only }, libs)));
+            deferred.push((scripts) => write(`${base}.html`, standaloneHtml(`${body.title} · UI ${nnn}-${k}`, { ...block, only }, scripts)));
             stats.uiHtml++;
             links.push(`open: [${base}.html](${base}.html)`);
             findSvgs(item.node).forEach((svg, i, all) => {
@@ -432,14 +437,33 @@ function exportConversation(id, body, env) {
 
   const allTurns = [...chat.turns, ...chat.versions.flatMap((f) => f.versions.flatMap((v) => v.turns || []))];
   const libs = libsFor(env, dilBlocks, allTurns.flatMap((t) => (t.parts || []).filter((p) => !p.dil && p.markdown).map((p) => p.markdown)));
-  if (libs.mermaid) write('assets/mermaid.min.js', env.lib('mermaid'));
-  deferred.forEach((fn) => fn(libs.html + libs.tag('../')));
+  const viewerCss = env.asset('viewer.css');
+  const runtime = env.asset('runtime.js');
+  const mermaidPath = 'assets/mermaid.min.js';
+  if (libs.mermaid) write(mermaidPath, env.lib('mermaid'));
+
+  if (deferred.length) {
+    write('assets/ui-viewer.css', `${viewerCss}\n${libs.css}`);
+    write('assets/ui-runtime.js', runtime);
+    const paths = libs.scripts.map(([name, source]) => {
+      const path = `assets/${name}`;
+      write(path, source);
+      return path;
+    });
+    if (libs.mermaid) paths.push(mermaidPath);
+    paths.push('assets/ui-runtime.js');
+    const scripts = paths.map((path) => scriptTag(`../${path}`)).join('\n');
+    deferred.forEach((fn) => fn(scripts));
+  }
+
+  const inlineLibraries = libs.scripts.map(([, source]) => `<script>${source}</script>`).join('');
   const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${chat.title.replace(/</g, '&lt;')}</title><style>${env.asset('viewer.css')}</style></head>
+<title>${chat.title.replace(/</g, '&lt;')}</title><style>${viewerCss}</style></head>
 <body><main class="chat" id="root"></main>
-${libs.html}${libs.tag('')}<script>${env.asset('markdown.js')}</script>
-<script>${env.asset('runtime.js')}</script>
+${inlineLibraries}${libs.css ? `<style>${libs.css}</style>` : ''}${libs.mermaid ? scriptTag(mermaidPath) : ''}<script>${env.asset('markdown.js')}</script>
+<script>${runtime}</script>
+<script>${env.asset('controls.js')}</script>
 <script>${env.asset('chat.js')}</script>
 <script>window.CHAT = ${safeJson(chat)};</script>
 <script>window.renderChat(window.CHAT, document.getElementById('root'));</script>
@@ -449,7 +473,8 @@ ${libs.html}${libs.tag('')}<script>${env.asset('markdown.js')}</script>
   const manifest = { conversation_id: id, title: body.title, files: [...files.values()], generated_files: [...generated.values()], web_images: [...webImages.values()], tool_outputs: toolNo };
   write('manifest.json', JSON.stringify(manifest, null, 2));
   if (Object.keys(dl).length) write('downloads.json', JSON.stringify(dl, null, 2));
-  const summary = { dir: folderName(id, body), turns: chat.turns.length, files: files.size, generated: generated.size, webImages: webImages.size, tools: toolNo, ...stats, htmlKB: Math.round(html.length / 1024), mdKB: Math.round(md.join('\n').length / 1024) };
+  const mermaid = chat.turns.flatMap((t) => t.parts || []).reduce((n, p) => n + ((p.markdown || '').match(/```mermaid\b/gi) || []).length, 0);
+  const summary = { dir: folderName(id, body), turns: chat.turns.length, userTurns: chat.turns.filter((t) => t.role === 'user').length, versions: chat.versions.length, mermaid, files: files.size, generated: generated.size, webImages: webImages.size, tools: toolNo, ...stats, htmlKB: Math.round(html.length / 1024), mdKB: Math.round(md.join('\n').length / 1024) };
   return { dir: folderName(id, body), files: out, manifest, summary };
 }
 

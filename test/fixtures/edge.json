@@ -378,10 +378,230 @@
       "recipient": "all"
      },
      "parent": "msg-011",
+     "children": [
+      "msg-013"
+     ]
+    },
+    "msg-013": {
+     "id": "msg-013",
+     "message": {
+      "id": "msg-013",
+      "author": {
+       "role": "user",
+       "name": null,
+       "metadata": {}
+      },
+      "create_time": 1765000390,
+      "content": {
+       "content_type": "text",
+       "parts": [
+        "Images: here is a photo of the street."
+       ]
+      },
+      "status": "finished_successfully",
+      "end_turn": null,
+      "weight": 1,
+      "metadata": {
+       "attachments": [
+        {
+         "id": "file-edge-photo",
+         "name": "street.png",
+         "mime_type": "image/png",
+         "size": 70
+        }
+       ]
+      },
+      "recipient": "all"
+     },
+     "parent": "msg-012",
+     "children": [
+      "msg-014"
+     ]
+    },
+    "msg-014": {
+     "id": "msg-014",
+     "message": {
+      "id": "msg-014",
+      "author": {
+       "role": "assistant",
+       "name": null,
+       "metadata": {}
+      },
+      "create_time": 1765000420,
+      "content": {
+       "content_type": "text",
+       "parts": [
+        "{\"prompt\":\"a yellow tram at sunset\"}"
+       ]
+      },
+      "status": "finished_successfully",
+      "end_turn": null,
+      "weight": 1,
+      "metadata": {},
+      "recipient": "t2uay3k.sj1i4kz"
+     },
+     "parent": "msg-013",
+     "children": [
+      "msg-015"
+     ]
+    },
+    "msg-015": {
+     "id": "msg-015",
+     "message": {
+      "id": "msg-015",
+      "author": {
+       "role": "tool",
+       "name": "t2uay3k.sj1i4kz",
+       "metadata": {}
+      },
+      "create_time": 1765000450,
+      "content": {
+       "content_type": "multimodal_text",
+       "parts": [
+        {
+         "content_type": "image_asset_pointer",
+         "asset_pointer": "sediment://file_edgegen1",
+         "width": 64,
+         "height": 48,
+         "size_bytes": 70
+        }
+       ]
+      },
+      "status": "finished_successfully",
+      "end_turn": null,
+      "weight": 1,
+      "metadata": {
+       "image_gen_title": "Yellow tram at sunset"
+      },
+      "recipient": "all"
+     },
+     "parent": "msg-014",
+     "children": [
+      "msg-016"
+     ]
+    },
+    "msg-016": {
+     "id": "msg-016",
+     "message": {
+      "id": "msg-016",
+      "author": {
+       "role": "tool",
+       "name": "t2uay3k.sj1i4kz",
+       "metadata": {}
+      },
+      "create_time": 1765000480,
+      "content": {
+       "content_type": "multimodal_text",
+       "parts": [
+        {
+         "content_type": "image_asset_pointer",
+         "asset_pointer": "sediment://file_edgegen2",
+         "width": 64,
+         "height": 48,
+         "size_bytes": 70
+        }
+       ]
+      },
+      "status": "finished_successfully",
+      "end_turn": null,
+      "weight": 1,
+      "metadata": {
+       "image_gen_title": "Map sketch of the route"
+      },
+      "recipient": "all"
+     },
+     "parent": "msg-015",
+     "children": [
+      "msg-017"
+     ]
+    },
+    "msg-017": {
+     "id": "msg-017",
+     "message": {
+      "id": "msg-017",
+      "author": {
+       "role": "assistant",
+       "name": null,
+       "metadata": {}
+      },
+      "create_time": 1765000510,
+      "content": {
+       "content_type": "text",
+       "parts": [
+        "open the tram timetable page"
+       ]
+      },
+      "status": "finished_successfully",
+      "end_turn": null,
+      "weight": 1,
+      "metadata": {},
+      "recipient": "browser"
+     },
+     "parent": "msg-016",
+     "children": [
+      "msg-018"
+     ]
+    },
+    "msg-018": {
+     "id": "msg-018",
+     "message": {
+      "id": "msg-018",
+      "author": {
+       "role": "tool",
+       "name": "browser",
+       "metadata": {}
+      },
+      "create_time": 1765000540,
+      "content": {
+       "content_type": "multimodal_text",
+       "parts": [
+        {
+         "content_type": "image_asset_pointer",
+         "asset_pointer": "file-service://file-edge-shot",
+         "width": 64,
+         "height": 48,
+         "size_bytes": 70
+        }
+       ]
+      },
+      "status": "finished_successfully",
+      "end_turn": null,
+      "weight": 1,
+      "metadata": {},
+      "recipient": "all"
+     },
+     "parent": "msg-017",
+     "children": [
+      "msg-019"
+     ]
+    },
+    "msg-019": {
+     "id": "msg-019",
+     "message": {
+      "id": "msg-019",
+      "author": {
+       "role": "assistant",
+       "name": null,
+       "metadata": {}
+      },
+      "create_time": 1765000570,
+      "content": {
+       "content_type": "text",
+       "parts": [
+        "Here is the route as a drawing:\n\n![Hand-drawn route](md-route.png)\n\nThe zebra crossing is near the tram stop."
+       ]
+      },
+      "status": "finished_successfully",
+      "end_turn": null,
+      "weight": 1,
+      "metadata": {},
+      "recipient": "all"
+     },
+     "parent": "msg-018",
      "children": []
     }
    },
-   "current_node": "msg-012",
+   "current_node": "msg-019",
    "conversation_id": "00000000-edge-4000-8000-000000000002"
   }
  }

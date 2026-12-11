@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ChatGPT Export</title>
+<link rel="stylesheet" href="panel.css">
+</head>
+<body data-screen="s-loading">
+<!-- Side panel. One screen (section.screen) and its action bar (footer .px-actions[data-for]) are
+     visible at a time; panel-entry.js switches them by setting body[data-screen].
+     Design: Stitch round 1 (screens 0110-0171); tokens and components are in panel.css. -->
+<header class="px-header">
+  <div class="px-brand">
+    <span class="px-logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg></span>
+    <span class="px-name">ChatGPT Export</span>
+    <span id="version" class="px-version"></span>
+  </div>
+  <details id="menu" class="px-menu">
+    <summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></summary>
+    <div class="px-menu-list">
+      <button id="open-privacy">Privacy</button>
+      <button class="to-file">Export from a file…</button>
+    </div>
+  </details>
+</header>
+
+<main class="px-main">
+  <!-- Looking for ChatGPT tabs -->
+  <section id="s-loading" class="screen">
+    <ul class="px-list"><li class="px-skeleton"></li><li class="px-skeleton"></li><li class="px-skeleton"></li></ul>
+  </section>
+
+  <!-- 0110 No ChatGPT tab open -->
+  <section id="s-empty" class="screen px-center" hidden>
+    <span class="px-empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+    <h1 class="px-title-lg">Open a chat on ChatGPT to export it</h1>
+    <p class="px-muted">Save a chat as an offline <code>chat.html</code>, <code>chat.md</code> for coding agents, and all its files.</p>
+    <button id="open-chatgpt" class="px-btn px-primary px-wide">Open ChatGPT
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/></svg></button>
+    <button class="px-link to-file">Export from a file…</button>
+  </section>
+
+  <!-- 0120 Chat picker -->
+  <section id="s-pick" class="screen" hidden>
+    <label class="px-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <input id="q" type="search" placeholder="Search chats…" aria-label="Search chats" autocomplete="off"></label>
+    <div id="this-tab"></div>
+    <h2 class="px-section">Open tabs</h2>
+    <ul id="open-tabs" class="px-list"></ul>
+    <h2 class="px-section">Recent chats</h2>
+    <div id="recent-note" class="px-callout px-info" hidden></div>
+    <ul id="recent" class="px-list"></ul>
+    <button id="more" class="px-btn px-ghost px-wide" hidden>Load more</button>
+  </section>
+
+  <!-- 0170 Export from a file -->
+  <section id="s-file" class="screen" hidden>
+    <h1 class="px-title-lg">Export from a file</h1>
+    <p class="px-muted px-small">For a chat you saved earlier, or one from ChatGPT's data export (Settings → Data controls → Export data). The chat's files are not downloaded this way.</p>
+    <label id="drop" class="px-drop">
+      <span class="px-drop-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><path d="M14 2v6h6"/></svg></span>
+      <span>Drop <code>conversation.json</code> or <code>conversations.json</code></span>
+      <span class="px-btn px-secondary px-sm">Choose file…</span>
+      <input type="file" id="json" accept=".json,application/json">
+    </label>
+    <p id="openerr" class="px-callout px-bad px-small" role="alert" hidden></p>
+    <div id="file-pick" hidden>
+      <h2 class="px-section">Chats in the file</h2>
+      <label class="px-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="fq" type="search" placeholder="Filter chats…" aria-label="Filter chats in the file" autocomplete="off"></label>
+      <ul id="file-chats" class="px-list"></ul>
+    </div>
+  </section>
+
+  <!-- 0130 Chat overview: read, nothing downloaded yet -->
+  <section id="s-overview" class="screen" hidden>
+    <p id="ov-status" class="px-eyebrow"></p>
+    <h1 id="title" class="px-title-lg"></h1>
+    <p id="dates" class="px-muted px-small"></p>
+    <h2 class="px-section">What this chat holds</h2>
+    <ul id="stats" class="px-chips"></ul>
+    <details class="px-card px-collapse">
+      <summary>What you'll get<svg class="px-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+      <dl class="px-kv">
+        <dt><code>chat.html</code></dt><dd>The chat as in ChatGPT, interactive, opens offline</dd>
+        <dt><code>chat.md</code></dt><dd>For coding agents: transcript, file paths, UI source</dd>
+        <dt><code>files/</code></dt><dd>Uploads, pastes, generated images and downloads</dd>
+        <dt><code>ui/</code></dt><dd>Each UI element as source, page and SVG</dd>
+      </dl>
+    </details>
+  </section>
+
+  <!-- 0140 Preparing -->
+  <section id="s-progress" class="screen" hidden>
+    <h1 class="px-title-lg">Preparing export</h1>
+    <p id="ptitle" class="px-muted px-small px-ellipsis"></p>
+    <div class="px-card">
+      <ol id="steps" class="px-steps"></ol>
+      <div class="px-bar"><div id="bar"></div></div>
+      <p id="current" class="px-current"></p>
+      <p id="waitnote" class="px-waitnote" hidden></p>
+    </div>
+    <p class="px-muted px-small">Keep this panel and the ChatGPT tab open while files download.</p>
+  </section>
+
+  <!-- 0150 Ready to save -->
+  <section id="s-result" class="screen" hidden>
+    <h1 class="px-title-lg px-ready"><span class="px-dot px-dot-ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span><span id="ready"></span></h1>
+    <table id="summary" class="px-card px-summary"></table>
+    <details id="problems" class="px-callout px-warn" hidden>
+      <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><span id="problems-title"></span><svg class="px-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+      <ul id="problems-list"></ul>
+      <div class="px-row-actions">
+        <button id="refetch" class="px-btn px-secondary px-sm" hidden>Retry failed downloads</button>
+        <button class="px-btn px-ghost px-sm copy-details">Copy error details</button>
+      </div>
+    </details>
+    <div class="px-card px-folder">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+      <span id="folder-label"></span>
+      <button id="folder-change" class="px-link">Change</button>
+      <button id="folder-reset" class="px-link px-quiet" hidden>Reset</button>
+    </div>
+    <p id="saved" class="px-callout px-ok px-small" role="status" hidden></p>
+  </section>
+
+  <!-- 0160 Error -->
+  <section id="s-error" class="screen" hidden>
+    <div class="px-callout px-bad px-error-box" role="alert">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>
+      <div><h1 id="errtitle" class="px-title"></h1><p id="errhint"></p></div>
+    </div>
+  </section>
+
+  <!-- Activity: what happened, in plain words (progress, result and error screens) -->
+  <details id="logbox" class="px-card px-activity">
+    <summary><span id="activity-title">Activity</span> <span id="activity-count" class="px-count"></span><svg class="px-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+    <ol id="activity"></ol>
+    <pre id="log" hidden></pre>
+  </details>
+</main>
+
+<footer class="px-footer">
+  <div class="px-actions" data-for="s-pick"><button class="px-link to-file">Export from a file…</button></div>
+  <div class="px-actions" data-for="s-file"><button class="px-btn px-ghost px-wide back">Back</button></div>
+  <div class="px-actions" data-for="s-overview">
+    <button class="px-btn px-ghost back">Back</button>
+    <button id="prepare" class="px-btn px-primary px-grow" disabled>Prepare export</button>
+  </div>
+  <div class="px-actions" data-for="s-progress"><button id="cancel" class="px-btn px-secondary px-wide">Cancel</button></div>
+  <div class="px-actions px-stack" data-for="s-result">
+    <div class="px-pair">
+      <button id="folder" class="px-btn px-secondary">Save to folder</button>
+      <button id="zip" class="px-btn px-primary">Save as .zip</button>
+    </div>
+    <button id="another" class="px-btn px-ghost px-wide">Export another chat</button>
+  </div>
+  <div class="px-actions px-stack" data-for="s-error">
+    <div class="px-pair">
+      <button id="retry" class="px-btn px-primary">Try again</button>
+      <button class="px-btn px-secondary copy-details"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>Copy error details</button>
+    </div>
+    <button class="px-btn px-ghost px-wide back">Back to chats</button>
+  </div>
+  <p class="px-privacy" title="The extension only talks to chatgpt.com and OpenAI's file servers, and only to download the chat, its files and images. It uploads nothing and has no analytics.">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+    Runs locally. Nothing is sent to any server.</p>
+</footer>
+<!-- 0180 Privacy sheet (menu → Privacy): over the current screen; Done, ×, Esc or a click outside closes it -->
+<div id="privacy" class="px-sheet-backdrop" hidden>
+  <section class="px-sheet" role="dialog" aria-modal="true" aria-labelledby="privacy-title">
+    <div class="px-sheet-head">
+      <span class="px-logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+      <h2 id="privacy-title" class="px-title">Privacy</h2>
+      <button id="privacy-x" class="px-icon-btn" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+    </div>
+    <ul class="px-checks">
+      <li>Everything runs on your computer</li>
+      <li>Nothing is uploaded</li>
+      <li>No account, no analytics</li>
+      <li>Exports go only where you choose</li>
+    </ul>
+    <div class="px-sheet-note">
+      <p class="px-ev-step">It only talks to chatgpt.com and OpenAI's file servers</p>
+      <ul>
+        <li>to read the chat, with your login</li>
+        <li>to download its files and images</li>
+        <li>Chrome blocks it from every other website</li>
+      </ul>
+      <p class="px-ev-step">Memory</p>
+      <p>Downloaded data stays in this panel until you save it, export another chat or close the panel.</p>
+    </div>
+    <button id="privacy-done" class="px-btn px-primary px-wide">Done</button>
+  </section>
+</div>
+<iframe id="sandbox" src="sandbox.html" hidden></iframe>
+<script src="panel.js"></script>
+</body>
+</html>

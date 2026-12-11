@@ -7,7 +7,7 @@ What can break over time, how to notice it, and how to fix it. Development setup
 
 | Cause | Symptom | Where to fix |
 | --- | --- | --- |
-| ChatGPT changes its conversation data | Missing parts in `chat.md`/`chat.html`, "build errors" in the exporter log (`answer NNN (message id): …`), raw tags in `chat.md` | `core/` (see below) |
+| ChatGPT changes its conversation data | Missing parts in `chat.md`/`chat.html`, "build errors" in the panel's log (`answer NNN (message id): …`), raw tags in `chat.md` | `core/` (see below) |
 | ChatGPT changes its endpoints or login | Exporter says logged out, "chat not found" or HTTP errors for chats that open fine | `extension/content.js` |
 | ChatGPT adds a new UI component or widget | The element shows a placeholder or its text version | `renderer/runtime.js`, `core/dil-tree.js`, `core/resolve.js` |
 | A dependency update | `npm test` fails, bundle size jumps | `package.json`, `tools/build-extension.js` |
@@ -20,7 +20,7 @@ chats").
 
 ## When ChatGPT changes its format
 
-1. **Get the payload.** Export the affected chat (or ask the reporter for the exporter's
+1. **Get the payload.** Export the affected chat (or ask the reporter for the panel's
    **Copy error details** and the chat's `conversation.json`). Keep it outside the repo.
 2. **Reproduce without the browser:** `npm run export -- <outDir> <raw.json>`, then
    `node tools/check-html.js <outDir>/<chat>` and `node spike/md-audit.js <outDir>/<chat>`.
@@ -41,7 +41,7 @@ Old exports keep working: each export folder contains its own viewer and librari
 `extension/content.js` does all requests to chatgpt.com: the bearer token from
 `/api/auth/session`, `GET /backend-api/conversation/<id>`, file and sandbox downloads. Each failure
 gets a code (`logged-out`, `challenge`, `http`, `gone`, `network`) that
-`extension/exporter-entry.js` (`explain`) turns into a message and a next step. When ChatGPT
+`extension/panel-entry.js` (`explain`) turns into a message and a next step. When ChatGPT
 changes an endpoint, update both, and the matching scenario in the `errors` test
 (`tools/test-extension.js`).
 
@@ -53,7 +53,7 @@ changes an endpoint, update both, and the matching scenario in the `errors` test
 | `temml` | LaTeX → MathML | |
 | `@highlightjs/cdn-assets` | Code highlighting | |
 | `lucide-static` | Icons in UI elements | Only the icons a chat uses are inlined |
-| `fflate` | Zip in the exporter | |
+| `fflate` | Zip in the side panel | |
 | `acorn` | Endless-loop guard (parses model code) | |
 | `esbuild`, `playwright` | Build, tests | Dev only |
 

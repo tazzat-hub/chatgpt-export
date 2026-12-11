@@ -17,6 +17,9 @@ Each export serves two readers:
 - **`chat.md` for coding agents.** A transcript with local file paths, the source code of each UI
   element, and a plain-text outline of what it shows.
 
+**Private by design:** everything runs on your computer. Your chats are sent to no server: no
+backend, no account, no analytics. See [Privacy](#privacy).
+
 ![Exported chat with an interactive budget card](docs/screenshots/chat-dark.png)
 
 ## Install
@@ -33,31 +36,35 @@ same way.
 
 ## Use
 
-1. Open a chat on [chatgpt.com](https://chatgpt.com).
-2. Click the **ChatGPT Export** button in the toolbar. A tab opens; it reads the chat, downloads its
-   files and builds the export.
-3. Click **Save as .zip**, or **Save to a folder…**. The folder is remembered for next time;
-   shift-click to pick another.
+1. Click the **ChatGPT Export** button in the toolbar. The side panel opens next to the page.
+2. Pick a chat: the one in the current tab, another open ChatGPT tab, or one of your recent chats
+   (search by title). With no ChatGPT tab open, **Open ChatGPT** opens one.
+3. The panel reads the chat and shows what the export will hold: messages, files to download, UI
+   elements, diagrams, tool calls. Nothing is downloaded yet.
+4. Click **Prepare export**. It downloads the chat's files and builds the export; **Cancel** stops it.
+5. Click **Save as .zip**, or **Save to folder**. The folder is remembered and shown ("Saving to:
+   …") until you click **Change** or **Reset**.
 
-Keep the ChatGPT tab open until the export has finished.
+Keep a ChatGPT tab open until the export has finished.
 
-![The exporter after a finished export](docs/screenshots/exporter.png)
+![The side panel after a finished export](docs/screenshots/exporter.png)
 
-With no chat open, the exporter can also take a file, but then the chat's files are not
-downloaded. It accepts:
+The panel can also export from a file (**Export from a file…**), but then the chat's files are
+not downloaded. It accepts:
 - a saved `conversation.json`;
 - `conversations.json` from ChatGPT's data export (Settings → Data controls → Export data). You
   pick the chat.
 
 ### When something goes wrong
 
-The exporter says what happened and what to do: you're logged out, the tab was closed, ChatGPT asked
+The panel says what happened and what to do: you're logged out, the tab was closed, ChatGPT asked
 for a security check, the chat is missing, or requests are rate-limited.
 
 - **Retries:** temporary errors are retried automatically.
 - **Missing files:** a file ChatGPT no longer has (deleted or expired) is listed, and the rest of
   the export still works. **Retry failed downloads** tries those files again.
-- **Reporting:** **Copy error details** copies the log for a bug report.
+- **Reporting:** **Copy error details** appears only when something failed. It copies the error
+  and the failed steps, without the chat's id, title or the names of files that downloaded fine.
 
 ![An error with its explanation](docs/screenshots/exporter-error.png)
 
@@ -118,12 +125,17 @@ as tables, and the other versions of edited messages at the end.
 
 ## Privacy
 
-- **No servers.** The extension talks only to chatgpt.com (with your existing login) and to the image
-  hosts ChatGPT links to. Nothing is sent anywhere else.
-- **No tracking.** There is no account and no analytics.
-- **Local only.** Exports are written only to your disk.
+Everything happens on your computer. Full details: [docs/PRIVACY.md](docs/PRIVACY.md).
+
+- **No servers.** The extension has no backend. It only talks to chatgpt.com and OpenAI's file servers,
+  and only to download: the chat (with your existing login) and its files and images. It uploads
+  nothing, and Chrome blocks it from every other website.
+- **No tracking.** No account, no analytics, no error reporting.
+- **Local only.** Exports are written only to your disk, where you choose.
+- **Offline export.** `chat.html` contacts nothing by itself; only links you click and HTML apps
+  GPT wrote that load web content use the network.
 - **Isolated model code.** Code that GPT wrote runs only in an isolated extension page (no cookies,
-  no extension access) and, in the export, inside your browser.
+  no extension access) and, in the export, in sandboxed frames.
 
 ## Develop
 
@@ -142,7 +154,8 @@ The tests use invented chats (`test/fixtures`), never real ones.
 | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Setup, commands, where things live, tests, checking real chats, rules, workflow |
 | [docs/how-it-works.md](docs/how-it-works.md) | ChatGPT's data format, export folder, viewer, extension design, code layout |
 | [docs/MAINTENANCE.md](docs/MAINTENANCE.md) | What breaks over time and how to fix it, dependencies, org rules, open decisions |
-| [docs/RELEASING.md](docs/RELEASING.md) | CI, versioning, the release pipeline (draft on merge, admin publishes) |
+| [docs/RELEASING.md](docs/RELEASING.md) | Branches (feature → `stage` → `main`), CI, versioning, the release pipeline (draft on merge, admin publishes) |
+| [docs/PRIVACY.md](docs/PRIVACY.md) | What the extension reads, writes and never sends; permissions |
 | [CHANGELOG.md](CHANGELOG.md) | Changes per version |
 | [AGENTS.md](AGENTS.md) | Rules for coding agents working in this repo |
 

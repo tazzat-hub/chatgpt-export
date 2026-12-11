@@ -140,6 +140,16 @@ console.log('wrote test/fixtures/demo.json');
   p = add(p, msg('assistant', text('Tickets cost $5 and $10. Inline \\(a^2+b^2=c^2\\) and $x_i$.\n\n\\[\n\\int_0^1 x\\,dx = \\tfrac12\n\\]')));
   ask('Invalid diagram');
   p = add(p, msg('assistant', text('```mermaid\nflowchart LR\n  A --> \n  ((( not valid\n```')));
+  // Images for the chat.html image viewer: an uploaded photo, two generated images (the test leaves
+  // the second one missing), a tool screenshot in the work log and a Markdown image.
+  p = add(p, msg('user', text('Images: here is a photo of the street.'), { metadata: { attachments: [{ id: 'file-edge-photo', name: 'street.png', mime_type: 'image/png', size: 70 }] } }));
+  p = add(p, msg('assistant', text('{"prompt":"a yellow tram at sunset"}'), { recipient: 't2uay3k.sj1i4kz' }));
+  const genImage = (id, title) => msg('tool', { content_type: 'multimodal_text', parts: [{ content_type: 'image_asset_pointer', asset_pointer: `sediment://file_${id}`, width: 64, height: 48, size_bytes: 70 }] }, { name: 't2uay3k.sj1i4kz', metadata: { image_gen_title: title } });
+  p = add(p, genImage('edgegen1', 'Yellow tram at sunset'));
+  p = add(p, genImage('edgegen2', 'Map sketch of the route'));
+  p = add(p, msg('assistant', text('open the tram timetable page'), { recipient: 'browser' }));
+  p = add(p, msg('tool', { content_type: 'multimodal_text', parts: [{ content_type: 'image_asset_pointer', asset_pointer: 'file-service://file-edge-shot', width: 64, height: 48, size_bytes: 70 }] }, { name: 'browser' }));
+  p = add(p, msg('assistant', text('Here is the route as a drawing:\n\n![Hand-drawn route](md-route.png)\n\nThe zebra crossing is near the tram stop.')));
   const ebody = { title: 'Edge cases (test)', create_time: T0, update_time: T0, mapping: nodes, current_node: p, conversation_id: EID };
   fs.writeFileSync(path.join(__dirname, 'edge.json'), JSON.stringify({ [EID]: { status: 200, body: ebody } }, null, 1));
   console.log('wrote test/fixtures/edge.json');

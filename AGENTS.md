@@ -18,6 +18,11 @@ for coding agents. Read these before changing anything:
 - **Model-generated code runs only in sandboxes:** the extension's `sandbox.html`, Node `vm` in
   the CLI, and sandboxed iframes in `chat.html`.
 - **`chat.html` makes no network requests.**
+- **No data leaves the computer.** The extension contacts only chatgpt.com and OpenAI's
+  file servers (`images.openai.com`, `*.oaiusercontent.com`), the hosts in the manifest. No
+  analytics, telemetry, error reporting or other servers; no new host permissions. A change that
+  would break this needs the owner's decision and an update of
+  [docs/PRIVACY.md](docs/PRIVACY.md), the README and the panel note.
 - **GitHub Actions are pinned to full commit SHAs** (Tazzat-Lab org rule).
 - **Don't create `v*` tags** (org rule: admins only). Releases are drafted by CI, then an admin
   publishes them.
@@ -28,5 +33,6 @@ for coding agents. Read these before changing anything:
   and commit the result.
 - User-visible change: add a line under `## Unreleased` in `CHANGELOG.md`.
 - A new library, permission or host is documented (DEVELOPMENT.md, "Rules").
-- Commits use Conventional Commit prefixes (`feat:`, `fix:`, `docs:`, `ci:`, `chore:`). Work on a
-  branch and open a pull request into `main`.
+- Commits use Conventional Commit prefixes (`feat:`, `fix:`, `docs:`, `ci:`, `chore:`). Branch
+  from `stage` and open a pull request into `stage`, never into `main`; only `stage` → `main`
+  pull requests release ([docs/RELEASING.md](docs/RELEASING.md), "Branches").

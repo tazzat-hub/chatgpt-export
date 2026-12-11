@@ -1,6 +1,7 @@
 // Content script on chatgpt.com. Only fetches (same-origin, with the user's session); it never
-// runs model-generated code. The exporter page asks for:
+// runs model-generated code. The side panel asks for:
 //   { type: 'ping' }                           → { ok: true }
+//   { type: 'list', offset, limit }            → { ok, items: [{ id, title, create_time, update_time }], total }
 //   { type: 'conversation', id }               → { ok, body }
 //   { type: 'download', conversationId, item } → { ok, token, size, mime }  (file | sandbox item)
 //   { type: 'chunk', token, start, end }       → { ok, b64 }
@@ -59,6 +60,11 @@
 
   const handlers = {
     ping: async () => ({}),
+    list: async (m) => {
+      const j = await api(`/backend-api/conversations?offset=${Number(m.offset) || 0}&limit=${Math.min(100, Number(m.limit) || 50)}&order=updated`);
+      const items = (j.items || []).map((c) => ({ id: c.id, title: c.title || '', create_time: c.create_time, update_time: c.update_time }));
+      return { items, total: typeof j.total === 'number' ? j.total : null };
+    },
     conversation: async (m) => ({ body: await api(`/backend-api/conversation/${encodeURIComponent(m.id)}`) }),
     download: (m) => download(m.conversationId, m.item),
     chunk: async (m) => {
@@ -68,6 +74,15 @@
     },
     release: async (m) => { blobs.delete(m.token); return {}; },
   };
+
+  // The side panel keeps a port open while it uses this tab. When the last panel goes away (closed
+  // mid-export, browser closed), drop the file data it never collected.
+  let panels = 0;
+  chrome.runtime.onConnect.addListener((port) => {
+    if (port.name !== 'gpt-export') return;
+    panels++;
+    port.onDisconnect.addListener(() => { if (--panels <= 0) { panels = 0; blobs.clear(); } });
+  });
 
   chrome.runtime.onMessage.addListener((m, sender, reply) => {
     const h = m?.gptExport && handlers[m.type];
