@@ -5,6 +5,8 @@ and match `package.json`. Release process: [docs/RELEASING.md](docs/RELEASING.md
 
 ## Unreleased
 
+## 0.3.0 — 2026-12-13
+
 - The extension is now called **Chat Archive** (toolbar button, side panel, Chrome's extension list). OpenAI's brand rules don't allow "ChatGPT" in a product name; it still works with ChatGPT the same way. The release zip keeps its name, `chatgpt-export-<version>.zip`.
 - README and PRIVACY.md: Chat Archive is not affiliated with OpenAI; a note on OpenAI's Terms of Use; generated-file downloads send the header `x-openai-web-frontend: codex_webview`, as ChatGPT's own page does.
 - README: new screenshots in light and dark, and a link to a live demo of an exported chat (GitHub Pages, once the repository is public).
