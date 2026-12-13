@@ -5,6 +5,7 @@ and match `package.json`. Release process: [docs/RELEASING.md](docs/RELEASING.md
 
 ## Unreleased
 
+- README: new screenshots in light and dark, and a link to a live demo of an exported chat (GitHub Pages, once the repository is public).
 - Licensed under the Apache License 2.0. The repository moved to `tazzat-hub/chatgpt-export`.
 
 ## 0.2.3 — 2026-12-13

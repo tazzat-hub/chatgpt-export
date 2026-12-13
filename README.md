@@ -20,7 +20,11 @@ Each export serves two readers:
 **Private by design:** everything runs on your computer. Your chats are sent to no server: no
 backend, no account, no analytics. See [Privacy](#privacy).
 
-![Exported chat with an interactive budget card](docs/screenshots/chat-dark.png)
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/chat-dark.png"><img alt="An exported chat: the question with its attachment, an interactive budget card and a chart" src="docs/screenshots/chat-light.png"></picture>
+
+**[Try the live demo](https://tazzat-hub.github.io/chatgpt-export/)**: the export of an invented chat, as
+`chat.html` in your browser. Move the slider, switch versions, open **Search & view**. Its
+[chat.md](https://tazzat-hub.github.io/chatgpt-export/chat.md) is there too.
 
 ## Install
 
@@ -47,7 +51,9 @@ same way.
 
 Keep a ChatGPT tab open until the export has finished.
 
-![The side panel after a finished export](docs/screenshots/exporter.png)
+| Pick a chat | Export ready |
+| --- | --- |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/panel-picker-dark.png"><img alt="The side panel listing the chat in this tab and recent chats" src="docs/screenshots/panel-picker-light.png" width="300"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/panel-ready-dark.png"><img alt="The side panel after a finished export, with Save to folder and Save as .zip" src="docs/screenshots/panel-ready-light.png" width="300"></picture> |
 
 The panel can also export from a file (**Export from a file…**), but then the chat's files are
 not downloaded. It accepts:
@@ -66,7 +72,7 @@ for a security check, the chat is missing, or requests are rate-limited.
 - **Reporting:** **Copy error details** appears only when something failed. It copies the error
   and the failed steps, without the chat's id, title or the names of files that downloaded fine.
 
-![An error with its explanation](docs/screenshots/exporter-error.png)
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/panel-error-dark.png"><img alt="The side panel explaining that you are not logged in to ChatGPT, with Try again" src="docs/screenshots/panel-error-light.png" width="300"></picture>
 
 ## What you get
 
@@ -85,14 +91,14 @@ Lisbon-trip-on-a-budget-demo_00000000/
 The interactive UI works offline: buttons, sliders, forms and timers update as they do in ChatGPT.
 The theme button switches between auto, light and dark.
 
-| Light theme | Mermaid diagram (Diagram / Code) |
-| --- | --- |
-| ![Light theme](docs/screenshots/chat-light.png) | ![Mermaid diagram](docs/screenshots/mermaid.png) |
+Mermaid diagrams are drawn, with a **Code** view of their source:
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/mermaid-dark.png"><img alt="A Mermaid diagram of the three days with Diagram, Code and Copy buttons" src="docs/screenshots/mermaid-light.png"></picture>
 
 Edited and regenerated messages keep all their versions, behind the same `‹ 2/2 ›` switcher as in
-ChatGPT:
+ChatGPT (above the answer, top left). Math, highlighted code and tables render as in ChatGPT:
 
-![Version switcher, code highlighting and a table](docs/screenshots/versions.png)
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/versions-dark.png"><img alt="A regenerated answer showing version 2 of 2, with a formula, Python code and a table" src="docs/screenshots/versions-light.png"></picture>
 
 ### chat.md
 

@@ -217,6 +217,7 @@ function compare(aDir, bDir) {
         ['0125-picker-logged-out', { list: { ok: false, code: 'logged-out', error: 'not logged in' } }, (p) => p.waitForSelector('#recent-note:not([hidden])')],
         ['0130-overview', {}, async (p) => { await pick(p); await p.waitForSelector('#prepare:not([disabled])'); await p.click('.px-collapse summary'); }],
         ['0140-preparing', { slow: true }, async (p) => { await pick(p); await prepareFromOverview(p); await p.waitForSelector('#steps li.run'); }],
+        ['0155-ready', {}, async (p) => { await pick(p); await prepareFromOverview(p); await visible(p, 's-result', 60_000); }],
         ['0150-ready-problems', { goneUntilRetry: true }, async (p) => { await pick(p); await prepareFromOverview(p); await visible(p, 's-result', 60_000); await p.click('#problems-title'); await p.click('#logbox summary'); }],
         ['0160-error', { conv: { ok: false, code: 'logged-out', error: 'not logged in' } }, async (p) => { await pick(p); await visible(p, 's-error'); await p.click('#logbox summary'); }],
         ['0170-file', {}, async (p) => { await p.waitForSelector('#this-tab .px-card'); await p.click('[data-for~="s-pick"] .to-file'); await visible(p, 's-file'); }],

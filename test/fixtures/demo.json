@@ -359,7 +359,7 @@
       "content": {
        "content_type": "text",
        "parts": [
-        "```mermaid\nflowchart LR\n  A[Day 1: Alfama and the castle] --> B[Day 2: Belém and the river]\n  B --> C[Day 3: Sintra day trip]\n  A -. tram 28 .-> B\n```\n\nDay 3 needs an early train from Rossio (about 40 minutes)."
+        "```mermaid\nflowchart LR\n  A[Day 1: Alfama and the castle] -- tram 28 --> B[Day 2: Belém and the river]\n  B -. train from Rossio .-> C[Day 3: Sintra day trip]\n```\n\nDay 3 needs an early train from Rossio (about 40 minutes)."
        ]
       },
       "status": "finished_successfully",

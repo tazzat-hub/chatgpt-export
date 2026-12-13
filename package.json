@@ -8,8 +8,9 @@
     "build": "node tools/build-extension.js",
     "build:zip": "node tools/build-extension.js --zip",
     "export": "node tools/export.js",
-    "screenshots": "node tools/export.js .screens test/fixtures/demo.json && node tools/screenshots.js .screens/Lisbon-trip-on-a-budget-demo_00000000 docs/screenshots",
-    "icons": "node tools/make-icons.js"
+    "screenshots": "node tools/demo-site.js .screens/site && node tools/build-extension.js && node tools/screenshots.js .screens/site docs/screenshots",
+    "icons": "node tools/make-icons.js",
+    "demo-site": "node tools/demo-site.js .screens/site"
   },
   "license": "Apache-2.0",
   "type": "commonjs",

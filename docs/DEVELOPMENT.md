@@ -23,7 +23,8 @@ npm test                            # everything CI runs; ~1-2 minutes
 | `npm run build:zip` | Same, plus `dist/chatgpt-export-<version>.zip` (the release package). |
 | `npm run fixtures` | Regenerates `test/fixtures/*.json` from `test/fixtures/make-demo.js`. |
 | `npm run export -- <outDir> <raw.json>...` | CLI export of saved payloads, no downloads. |
-| `npm run screenshots` | Regenerates `docs/screenshots/` from the demo chat. |
+| `npm run demo-site` | Builds the live demo (the demo chat's export as a static site) in `.screens/site`; open its `index.html`. CI deploys the same site to GitHub Pages. |
+| `npm run screenshots` | Regenerates `docs/screenshots/` from the demo chat: `chat.html` and the side panel, each in light and dark (the README picks one by the reader's theme). Builds the extension first. |
 | `npm run icons` | Regenerates `extension/icons/*.png` from the SVG in `tools/make-icons.js`. |
 | `npm run build && node tools/test-extension.js gallery <outDir> test/fixtures/edge.json` | Screenshots of every side panel screen, light and dark (design review). |
 
