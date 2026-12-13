@@ -4,7 +4,7 @@ name: CI
 #
 # Every push to main or stage and every pull request: tests and packages the extension. The
 # packaged extension (chatgpt-export-<version>.zip, ready for "Load unpacked") is kept as a run
-# artifact. A pull request into main must come from stage.
+# artifact. A pull request into main must come from this repository's stage branch.
 #
 # A push to main (a merged pull request) whose package.json version has no published release
 # yet also drafts release v<version>: notes from that version's CHANGELOG.md section, the tested
@@ -32,8 +32,9 @@ jobs:
       - name: Pull requests into main come from stage
         env:
           HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
         run: |
-          if [ "$HEAD_REF" != stage ]; then
+          if [ "$HEAD_REF" != stage ] || [ "$HEAD_REPO" != "$GITHUB_REPOSITORY" ]; then
             echo "::error::Pull requests into main must come from stage. Retarget this pull request to stage (gh pr edit --base stage); see docs/RELEASING.md."
             exit 1
           fi
