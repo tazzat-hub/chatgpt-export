@@ -1,0 +1,204 @@
+<!doctype html>
+<!-- The Pages site's landing page. tools/demo-site.js fills the {{…}} slots and writes it as index.html
+     next to the demo chat's export; site.css and site.js are copied beside it. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Chat Archive: every ChatGPT chat, saved as a folder</title>
+<meta name="description" content="A Chrome extension that saves a ChatGPT chat to a folder: an interactive chat.html that works offline, chat.md for coding agents, and every file. Runs locally. Not affiliated with OpenAI.">
+<link rel="icon" type="image/png" href="img/icon-32.png">
+<link rel="stylesheet" href="site.css">
+<script src="site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="shell top-row">
+    <a class="brand" href="#main"><span class="logo">{{icon:archive}}</span>Chat Archive</a>
+    <nav aria-label="Main">
+      <a href="#demo">Demo</a>
+      <a href="#export">What you get</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#install">Install</a>
+      <a href="https://github.com/tazzat-hub/chatgpt-export">GitHub</a>
+    </nav>
+    <button id="theme" class="icon-btn" type="button" aria-label="Theme: system" title="Theme: system">
+      <span data-icon="auto">{{icon:sun-moon}}</span><span data-icon="light">{{icon:sun}}</span><span data-icon="dark">{{icon:moon}}</span>
+    </button>
+  </div>
+</header>
+
+<main id="main">
+  <section class="shell hero" aria-labelledby="hero-title">
+    <div class="hero-copy">
+      <p class="eyebrow">Chrome extension · Works with ChatGPT</p>
+      <h1 id="hero-title">Every ChatGPT chat, saved as a folder.</h1>
+      <p class="lead">An interactive <code>chat.html</code> that works offline, <code>chat.md</code> for coding agents, and every file you uploaded or generated.</p>
+      <ul class="chips" aria-label="Highlights">
+        <li>{{icon:wifi-off}}Works offline</li>
+        <li>{{icon:bot}}Agent-ready Markdown</li>
+        <li>{{icon:paperclip}}Files included</li>
+        <li>{{icon:lock}}Runs locally</li>
+      </ul>
+      <div class="actions">
+        <a class="btn primary" href="#install">{{icon:download}}Install</a>
+        <a class="btn" href="chat.html">Open an example export{{icon:arrow-right}}</a>
+      </div>
+      <p class="fine">Free and open source (Apache 2.0) · v{{version}} · Not affiliated with OpenAI</p>
+    </div>
+
+    <div id="demo" class="demo" aria-labelledby="demo-title">
+      <div class="demo-bar">
+        <h2 id="demo-title" class="demo-title">Try the side panel</h2>
+        <label class="select">
+          <span class="sr-only">Scenario</span>
+          <select id="scenario">
+{{scenario-options}}
+          </select>
+          {{icon:chevron-down}}
+        </label>
+      </div>
+      <p id="scenario-hint" class="demo-hint" aria-live="polite"></p>
+      <div class="panel-frame">
+        <iframe id="panel" src="demo/panel.html" title="Chat Archive side panel, interactive demo with an invented chat" sandbox="allow-scripts allow-downloads"></iframe>
+      </div>
+      <p class="demo-note">The real panel with an invented chat and a stand-in for the ChatGPT tab. Prepare export builds the actual export in your browser; nothing is sent anywhere.</p>
+    </div>
+  </section>
+
+  <section id="keeps" class="band" aria-labelledby="keeps-title">
+    <div class="shell">
+      <h2 id="keeps-title" class="section-title">Keeps what other exporters lose</h2>
+      <div class="grid four">
+        <article class="card">
+          <span class="card-icon">{{icon:sliders-horizontal}}</span>
+          <h3>The interactive UI</h3>
+          <p>Cards, forms, sliders, timers, charts, maps and HTML apps GPT drew in its answers. They keep working offline.</p>
+        </article>
+        <article class="card">
+          <span class="card-icon">{{icon:paperclip}}</span>
+          <h3>Your uploads</h3>
+          <p>Every attachment, including long pastes that ChatGPT turns into <code>Pasted text.txt</code>.</p>
+        </article>
+        <article class="card">
+          <span class="card-icon">{{icon:image}}</span>
+          <h3>Files GPT generated</h3>
+          <p>Downloads, generated images, Python charts and data, and images from web search.</p>
+        </article>
+        <article class="card">
+          <span class="card-icon">{{icon:history}}</span>
+          <h3>Every version</h3>
+          <p>Edited and regenerated messages, math, Mermaid diagrams, citations and tool calls.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="export" class="shell section" aria-labelledby="export-title">
+    <div class="section-head">
+      <h2 id="export-title" class="section-title">One export, two readers</h2>
+      <p class="section-lead">Each export is a plain folder. Open <code>chat.html</code> in any browser, or point a coding agent at <code>chat.md</code>.</p>
+    </div>
+    <div class="export">
+      <div class="tree card" aria-label="An export folder">
+        <p class="tree-root">{{icon:folder-open}}<code>{{export-dir}}/</code></p>
+        <dl>
+{{export-tree}}
+        </dl>
+      </div>
+      <div class="viewer">
+        <div class="tabs" role="tablist" aria-label="Files in the export">
+          <button id="tab-html" role="tab" aria-selected="true" aria-controls="pane-html" type="button">{{icon:file-code}}chat.html</button>
+          <button id="tab-md" role="tab" aria-selected="false" aria-controls="pane-md" tabindex="-1" type="button">{{icon:file-text}}chat.md</button>
+          <a class="tabs-open" href="chat.html">Open full page{{icon:external-link}}</a>
+        </div>
+        <div id="pane-html" class="pane" role="tabpanel" aria-labelledby="tab-html">
+          <iframe src="chat.html" title="chat.html of the demo chat, interactive" loading="lazy" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"></iframe>
+        </div>
+        <div id="pane-md" class="pane" role="tabpanel" aria-labelledby="tab-md" hidden>
+          <pre class="md" tabindex="0"><code>{{chat-md}}</code></pre>
+        </div>
+      </div>
+    </div>
+    <p class="caption">The export of an invented chat, built by the same code as the extension. Move the slider, switch versions, or open <a href="chat.md">chat.md</a> and <a href="conversation.json">conversation.json</a>.</p>
+  </section>
+
+  <section id="how" class="band" aria-labelledby="how-title">
+    <div class="shell">
+      <h2 id="how-title" class="section-title">How it works</h2>
+      <ol class="grid four steps">
+        <li class="card"><span class="step">1</span><h3>Open a chat</h3><p>Open the chat on chatgpt.com, logged in as usual.</p></li>
+        <li class="card"><span class="step">2</span><h3>Click Chat Archive</h3><p>The side panel lists the chat in this tab, your other ChatGPT tabs and recent chats.</p></li>
+        <li class="card"><span class="step">3</span><h3>Prepare export</h3><p>The panel downloads the chat's files and builds the export. <a href="#demo" data-scenario="preparing">See it</a></p></li>
+        <li class="card"><span class="step">4</span><h3>Save</h3><p>As a <code>.zip</code>, or straight into a folder it remembers. <a href="#demo" data-scenario="ready">See it</a></p></li>
+      </ol>
+      <div class="grid two notes">
+        <div class="note">
+          <h3>{{icon:file-json}}Export from a file</h3>
+          <p>No tab needed for a saved <code>conversation.json</code>, or <code>conversations.json</code> from ChatGPT's data export (Settings → Data controls → Export data). The chat's files are not downloaded this way. <a href="#demo" data-scenario="file">See it</a></p>
+        </div>
+        <div class="note">
+          <h3>{{icon:circle-alert}}When something goes wrong</h3>
+          <p>The panel says what happened and what to do. Temporary errors are retried, and a file ChatGPT no longer has is listed while the rest still exports. <a href="#demo" data-scenario="retry">Rate limit</a> · <a href="#demo" data-scenario="missing">Missing file</a> · <a href="#demo" data-scenario="signed-out">Signed out</a></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="privacy" class="shell section" aria-labelledby="privacy-title">
+    <div class="section-head">
+      <h2 id="privacy-title" class="section-title">Private by design</h2>
+      <p class="section-lead">Everything happens on your computer. There is no backend, no account and no analytics.</p>
+    </div>
+    <div class="grid two">
+      <ul class="checks card">
+        <li>{{icon:check}}<span><strong>No servers.</strong> It only talks to chatgpt.com and OpenAI's file servers, to read the chat with your login and download its files. It uploads nothing, and Chrome blocks it from every other website.</span></li>
+        <li>{{icon:check}}<span><strong>No tracking.</strong> No account, no analytics, no error reporting.</span></li>
+        <li>{{icon:check}}<span><strong>Local only.</strong> Exports are written only to your disk, where you choose.</span></li>
+        <li>{{icon:check}}<span><strong>Isolated model code.</strong> Code GPT wrote runs only in an isolated page with no network, and in sandboxed frames in the export.</span></li>
+      </ul>
+      <div class="stack">
+        <div class="note">
+          <h3>{{icon:shield-check}}The details</h3>
+          <p>The <a href="privacy.html">privacy policy</a> lists every request the extension makes and why, including the fixed header it sends to download generated files.</p>
+        </div>
+        <div class="note">
+          <h3>{{icon:scale}}OpenAI's Terms of Use</h3>
+          <p>They forbid "automatically or programmatically extracting data or Output" from OpenAI's services. Chat Archive reads your own chats with your own login, the way the ChatGPT page does, but it is still a program doing it. Decide for yourself whether to use it.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="install" class="band" aria-labelledby="install-title">
+    <div class="shell install">
+      <div>
+        <h2 id="install-title" class="section-title">Install</h2>
+        <p class="section-lead">From a GitHub release, in Chrome or another Chromium browser.</p>
+      </div>
+      <ol class="install-steps">
+        <li>Download <code>chatgpt-export-{{version}}.zip</code> from the <a href="https://github.com/tazzat-hub/chatgpt-export/releases/latest">latest release</a> and unzip it.</li>
+        <li>Open <code>chrome://extensions</code>, turn on <strong>Developer mode</strong>, click <strong>Load unpacked</strong> and pick the unzipped folder.</li>
+        <li>Pin Chat Archive (puzzle icon → pin) so its button is in the toolbar.</li>
+      </ol>
+      <a class="btn primary" href="https://github.com/tazzat-hub/chatgpt-export/releases/latest">{{icon:download}}Latest release</a>
+    </div>
+  </section>
+</main>
+
+<footer class="bottom">
+  <div class="shell bottom-row">
+    <p><strong>Not affiliated with OpenAI.</strong> Chat Archive is an independent open-source project. ChatGPT is a trademark of OpenAI; it is named here only to say which site the extension works with.</p>
+    <nav aria-label="More">
+      <a href="privacy.html">Privacy policy</a>
+      <a href="https://github.com/tazzat-hub/chatgpt-export/releases">Releases</a>
+      <a href="https://github.com/tazzat-hub/chatgpt-export">Source</a>
+      <a href="https://github.com/tazzat-hub/chatgpt-export/issues">Issues</a>
+      <a href="https://github.com/tazzat-hub/chatgpt-export/blob/main/LICENSE">License</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

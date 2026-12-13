@@ -23,7 +23,7 @@ npm test                            # everything CI runs; ~1-2 minutes
 | `npm run build:zip` | Same, plus `dist/chatgpt-export-<version>.zip` (the release package). |
 | `npm run fixtures` | Regenerates `test/fixtures/*.json` from `test/fixtures/make-demo.js`. |
 | `npm run export -- <outDir> <raw.json>...` | CLI export of saved payloads, no downloads. |
-| `npm run demo-site` | Builds the live demo (the demo chat's export as a static site) in `.screens/site`; open its `index.html`. It also holds `privacy.html`, the privacy policy rendered from `docs/PRIVACY.md` by `tools/privacy-page.js` (the Chrome Web Store's privacy policy URL). CI deploys the same site to GitHub Pages. |
+| `npm run demo-site` | Builds the Pages site in `.screens/site` (it builds the extension first): the landing page `index.html` (from `site/`), the interactive side panel in `demo/` (`tools/panel-demo.js`), the demo chat's export (`chat.html`, `chat.md`, …) and `privacy.html`, the privacy policy rendered from `docs/PRIVACY.md` by `tools/privacy-page.js` (the Chrome Web Store's privacy policy URL). Serve the folder over HTTP to try it (the panel demo needs it), or run `node test/check-site.js .screens/site --shots .screens/review` for screenshots. CI deploys the same site to GitHub Pages. |
 | `npm run screenshots` | Regenerates `docs/screenshots/` from the demo chat: `chat.html` and the side panel, each in light and dark (the README picks one by the reader's theme). Builds the extension first. |
 | `npm run store-screenshots` | Regenerates `docs/store/`: the Chrome Web Store screenshots and promo tiles (also the README hero and gallery), from `store/templates/` filled with the real side panel and the demo chat. Builds the extension and the demo site first. See RELEASING.md, "Store and README images". |
 | `npm run icons` | Regenerates `extension/icons/*.png` (the indigo archive box of the panel; 16 and 32 drawn on the pixel grid) from the SVG in `tools/make-icons.js`. |
@@ -52,6 +52,7 @@ npm test                            # everything CI runs; ~1-2 minutes
 | Toolbar button (opens the side panel), permissions | `extension/background.js`, `extension/manifest.json` |
 | Bundling, bundled libraries, licence notices | `tools/build-extension.js` |
 | Store and README images | `store/templates/` (HTML + `store.css`), `store/fonts/` (Inter, JetBrains Mono, OFL), `tools/store-screenshots.js` → `docs/store/` |
+| Pages site: landing page, panel demo and its scenarios | `site/` (`index.html`, `site.css`, `site.js`), `tools/demo-site.js`, `tools/panel-demo.js`; the fake ChatGPT tab shared with the tests: `tools/fake-chatgpt-tab.js` |
 
 `core/` has no file system or browser dependency: the Node CLI (`tools/export.js`) and the
 extension's sandbox page run the same code, and the tests check that both produce the same files.
@@ -62,8 +63,12 @@ extension's sandbox page run the same code, and the tests check that both produc
 
 1. **Fixtures up to date.** `test/fixtures/demo.json` and `edge.json` must equal what
    `make-demo.js` generates.
-2. **CLI export** of both fixtures, and the demo site: its `privacy.html` must contain every line of
-   `docs/PRIVACY.md` and load nothing from the network (`test/check-privacy.js`).
+2. **CLI export** of both fixtures, and the Pages site: its `privacy.html` must contain every line of
+   `docs/PRIVACY.md` and load nothing from the network (`test/check-privacy.js`); served over HTTP,
+   the landing page and every side panel demo scenario work with no request outside the site, no
+   page error and no CSP violation, "Ready to save" builds the real export and saves it as a zip,
+   and the theme button reaches the panel (`test/check-site.js`). A change to `panel.html` that the
+   demo can't follow fails `tools/panel-demo.js` itself.
 3. **Viewer checks** (`test/check-viewer.js`): opens each `chat.html` offline in Chromium and checks
    UI, charts, Mermaid, math, the version switcher, the broken-code cases, no network requests.
 4. **Extension build** (with the zip).

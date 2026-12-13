@@ -28,9 +28,11 @@ OpenAI; it is named here only to say which site the extension works with.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/chat-dark.png"><img alt="An exported chat: the question with its attachment, an interactive budget card and a chart" src="docs/screenshots/chat-light.png"></picture>
 
-**[Try the live demo](https://tazzat-hub.github.io/chatgpt-export/)**: the export of an invented chat, as
-`chat.html` in your browser. Move the slider, switch versions, open **Search & view**. Its
-[chat.md](https://tazzat-hub.github.io/chatgpt-export/chat.md) is there too.
+**[Try the live demo](https://tazzat-hub.github.io/chatgpt-export/)**: the real side panel with an
+invented chat, in your browser. Pick a scenario (preparing, ready, rate limited, signed out…) or click
+through, and save the export as a zip. The result is there too:
+[chat.html](https://tazzat-hub.github.io/chatgpt-export/chat.html) (move the slider, switch
+versions, open **Search & view**) and [chat.md](https://tazzat-hub.github.io/chatgpt-export/chat.md).
 
 ## Screenshots
 

@@ -1,8 +1,8 @@
 // The privacy policy page of the Pages site (https://tazzat-hub.github.io/chatgpt-export/privacy.html,
 // the Chrome Web Store's privacy policy URL), rendered from docs/PRIVACY.md so the two can't drift.
 //   node tools/privacy-page.js <out.html>      (tools/demo-site.js writes it into the site)
-// One self-contained file: styles and the icon inline, no scripts, fonts or other network resources
-// (the page's CSP says so too). The renderer covers what PRIVACY.md uses: headings, paragraphs,
+// One file: styles and the icon inline, no scripts; only the site's own fonts (fonts/, from
+// store/fonts, copied by tools/demo-site.js) load, as on the landing page (the page's CSP says so too). The renderer covers what PRIVACY.md uses: headings, paragraphs,
 // **bold**, `code`, links, tables and lists (nested by two spaces). Relative links point to the
 // repository on GitHub. test/check-privacy.js checks the result.
 const fs = require('fs');
@@ -79,6 +79,8 @@ function render(md) {
 }
 
 const CSS = `
+@font-face { font-family: Inter; font-style: normal; font-weight: 100 900; font-display: swap; src: url(fonts/Inter-latin-wght.woff2) format('woff2'); }
+@font-face { font-family: 'JetBrains Mono'; font-style: normal; font-weight: 100 800; font-display: swap; src: url(fonts/JetBrainsMono-latin-wght.woff2) format('woff2'); }
 :root { color-scheme: light dark; --primary: #5e6ad2; --primary-c: #eef0fc; --on-primary-c: #3b449b; --bg: #fafafa; --card: #fff; --code: #f4f4f5;
   --fg: #18181b; --fg-2: #52525b; --line: #e4e4e7; --font: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace; }
@@ -118,13 +120,13 @@ function privacyPage(md) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src 'self'">
 <title>${esc(title)} · Chat Archive</title>
 <link rel="icon" type="image/png" href="${icon}">
 <style>${CSS}</style>
 </head>
 <body>
-<header><img src="${big}" alt=""><span class="name">Chat Archive</span><a href="./">Live demo</a></header>
+<header><img src="${big}" alt=""><span class="name">Chat Archive</span><a href="./">Chat Archive home</a></header>
 <main>
 ${body}
 </main>
