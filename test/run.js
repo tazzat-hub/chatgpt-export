@@ -24,7 +24,10 @@ const steps = [
   ['extension build', () => node('tools/build-extension.js', '--zip')],
   ['extension: offline (same as CLI) and save to folder', () => node('tools/test-extension.js', 'offline', path.join(work, 'offline'), fixtures[0])],
   ['extension: side panel with a fake ChatGPT tab (demo)', () => node('tools/test-extension.js', 'mock', path.join(work, 'mock'), fixtures[0])],
-  ['extension: side panel with a fake ChatGPT tab (edge cases)', () => node('tools/test-extension.js', 'mock', path.join(work, 'mock-edge'), fixtures[1])],
+  ['extension: generated-file downloads and side panel edge cases', () => {
+    node('test/check-download.js');
+    node('tools/test-extension.js', 'mock', path.join(work, 'mock-edge'), fixtures[1]);
+  }],
   ['extension: error scenarios', () => node('tools/test-extension.js', 'errors', path.join(work, 'errors'), fixtures[0])],
 ];
 
