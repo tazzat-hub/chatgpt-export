@@ -79,10 +79,17 @@ JSON in [`.github/rulesets/`](../.github/rulesets/):
 | Ruleset | Effect |
 | --- | --- |
 | `main-required-pr-and-ci` | Changes reach `main` only by pull request, merged with a merge commit, after the `flow` and `test` checks pass. `flow` fails any pull request into `main` that doesn't come from `stage`. |
-| `main-maintainer-review` | A code owner (`.github/CODEOWNERS`) approves pull requests into `main`; admins may bypass it in the pull request. |
+| `main-maintainer-review` | A code owner (`.github/CODEOWNERS`) approves pull requests into `main`, and only admins can merge into `main` (restrict updates). Admins bypass both in the pull request, so a member's approved pull request still waits for an admin to merge it. |
 | `release-branch-no-force-push-no-delete` | `main` can't be force-pushed or deleted. |
 | `stage-required-pr-and-ci` | Changes reach `stage` only by squash-merged pull request after `test` passes; `stage` can't be force-pushed or deleted. |
+| `stage-maintainer-review` | A code owner approves every pull request into `stage`, Dependabot's included. Admins bypass it in the pull request. |
 | `version-tags-admin-only` | Only admins create, move or delete `v*` tags. This is why the release workflow drafts a release and an admin publishes it (RELEASING.md). |
+
+Why the admin bypass: GitHub never lets the author of a pull request approve it, and the
+maintainer opens most pull requests (agents push as the maintainer). The bypass is limited to
+pull requests, so nobody, admins included, can push directly to `main` or `stage`, and the CI
+rulesets (`*-required-pr-and-ci`) have no bypass at all. A member without admin rights needs the
+maintainer's approval to merge into `stage` and can never merge into `main`.
 
 `tazzat-hub` is on GitHub's free plan, which enforces rulesets only on public repositories. While
 the repository is private the files are the plan, not enforced; they are applied when it goes
