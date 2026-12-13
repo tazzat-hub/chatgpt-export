@@ -23,10 +23,10 @@ npm test                            # everything CI runs; ~1-2 minutes
 | `npm run build:zip` | Same, plus `dist/chatgpt-export-<version>.zip` (the release package). |
 | `npm run fixtures` | Regenerates `test/fixtures/*.json` from `test/fixtures/make-demo.js`. |
 | `npm run export -- <outDir> <raw.json>...` | CLI export of saved payloads, no downloads. |
-| `npm run demo-site` | Builds the live demo (the demo chat's export as a static site) in `.screens/site`; open its `index.html`. CI deploys the same site to GitHub Pages. |
+| `npm run demo-site` | Builds the live demo (the demo chat's export as a static site) in `.screens/site`; open its `index.html`. It also holds `privacy.html`, the privacy policy rendered from `docs/PRIVACY.md` by `tools/privacy-page.js` (the Chrome Web Store's privacy policy URL). CI deploys the same site to GitHub Pages. |
 | `npm run screenshots` | Regenerates `docs/screenshots/` from the demo chat: `chat.html` and the side panel, each in light and dark (the README picks one by the reader's theme). Builds the extension first. |
 | `npm run store-screenshots` | Regenerates `docs/store/`: the Chrome Web Store screenshots and promo tiles (also the README hero and gallery), from `store/templates/` filled with the real side panel and the demo chat. Builds the extension and the demo site first. See RELEASING.md, "Store and README images". |
-| `npm run icons` | Regenerates `extension/icons/*.png` from the SVG in `tools/make-icons.js`. |
+| `npm run icons` | Regenerates `extension/icons/*.png` (the indigo archive box of the panel; 16 and 32 drawn on the pixel grid) from the SVG in `tools/make-icons.js`. |
 | `npm run build && node tools/test-extension.js gallery <outDir> test/fixtures/edge.json` | Screenshots of every side panel screen, light and dark (design review). |
 
 ## Try a change in Chrome
@@ -62,11 +62,13 @@ extension's sandbox page run the same code, and the tests check that both produc
 
 1. **Fixtures up to date.** `test/fixtures/demo.json` and `edge.json` must equal what
    `make-demo.js` generates.
-2. **CLI export** of both fixtures.
+2. **CLI export** of both fixtures, and the demo site: its `privacy.html` must contain every line of
+   `docs/PRIVACY.md` and load nothing from the network (`test/check-privacy.js`).
 3. **Viewer checks** (`test/check-viewer.js`): opens each `chat.html` offline in Chromium and checks
    UI, charts, Mermaid, math, the version switcher, the broken-code cases, no network requests.
 4. **Extension build** (with the zip).
-5. **Offline:** export from a file in the panel; the zip equals the CLI output byte for byte; save
+5. **Offline:** the sandbox page's CSP still lets it evaluate code but blocks fetch and images;
+   export from a file in the panel; the zip equals the CLI output byte for byte; save
    to folder, the folder row, Reset.
 6. **Mock, demo** and 7. **mock, edge cases:** the side panel with a fake ChatGPT tab that serves
    the payload, recent chats and file contents: picker, nothing fetched before a chat is chosen,
@@ -115,7 +117,10 @@ data and a session that can act as you.
 
 - **No real chat data in the repo**: not in fixtures, screenshots, tests, commit messages or issues.
 - **Model code runs only in sandboxes:** the extension's `sandbox.html`, Node `vm` in the CLI, and
-  sandboxed iframes in `chat.html`. Never in the content script or the side panel page.
+  sandboxed iframes in `chat.html`. Never in the content script or the side panel page. The
+  manifest's `content_security_policy.sandbox` lets `sandbox.html` run only its packaged scripts
+  plus `eval`/`new Function`, and blocks every fetch, image, frame and form: the export core needs
+  no network there.
 - **`chat.html` works offline:** no network requests; every library it needs is inlined or shipped
   next to it.
 - **No data leaves the computer:** the extension contacts only chatgpt.com and OpenAI's file

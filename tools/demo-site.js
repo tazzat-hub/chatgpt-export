@@ -2,7 +2,8 @@
 // site, for GitHub Pages and the README screenshots.
 //   node tools/demo-site.js <outDir>
 // <outDir> gets the export folder's contents at its root (chat.html, chat.md, files/, …) and
-// index.html, a copy of chat.html. The CLI can't download files, so the demo's attachments are
+// index.html, a copy of chat.html, plus privacy.html, the privacy policy rendered from
+// docs/PRIVACY.md (tools/privacy-page.js). The CLI can't download files, so the demo's attachments are
 // written here with invented content and marked downloaded, as the extension would.
 const fs = require('fs');
 const path = require('path');
@@ -50,6 +51,8 @@ fs.cpSync(dir, out, { recursive: true });
 fs.rmSync(tmp, { recursive: true, force: true });
 fs.copyFileSync(path.join(out, 'chat.html'), path.join(out, 'index.html'));
 fs.rmSync(path.join(out, 'downloads.json'), { force: true }); // only the CLI's input
+// the privacy policy (the Chrome Web Store links to it), from docs/PRIVACY.md
+fs.writeFileSync(path.join(out, 'privacy.html'), require('./privacy-page').privacyPage(fs.readFileSync(path.join(root, 'docs', 'PRIVACY.md'), 'utf8')));
 const left = JSON.parse(fs.readFileSync(path.join(out, 'manifest.json'), 'utf8')).files.filter((f) => f.status !== 'downloaded');
 if (left.length) { console.error('not downloaded:', left.map((f) => f.path)); process.exit(1); }
 console.log('demo site written to', out);
