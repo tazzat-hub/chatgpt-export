@@ -71,6 +71,8 @@ latest CI run on `stage`, or `npm run build` on a `stage` checkout):
    - set `"version": "X.Y.Z"` in `package.json`, then run `npm install --package-lock-only` so the
      lock file matches;
    - optional: update the screenshots with `npm run screenshots`;
+   - run `npm run store-screenshots` and commit `docs/store/`: the hero and marquee show the
+     version from `package.json` (see "Store and README images");
    - check the notes locally: `node tools/release-notes.js vX.Y.Z` prints what the release will say.
 2. Squash-merge it into `stage`.
 3. Open the release pull request `stage` → `main`
@@ -89,6 +91,32 @@ fails, fix the cause and re-run the failed job from the run page, or merge the f
 `stage`). A tag
 `vX.Y.Z` left on an older commit blocks the job (it says so); an admin deletes it with
 `git push origin :refs/tags/vX.Y.Z`.
+
+## Store and README images
+
+`docs/store/` holds the Chrome Web Store images, which the README also shows:
+`screenshot-1.png` to `screenshot-5.png` (1280×800), `promo-small.png` (440×280) and
+`promo-marquee.png` (1400×560), all 24-bit PNG without alpha as the Store requires. Regenerate
+them with:
+
+```sh
+npm run store-screenshots
+```
+
+It builds the extension and the demo site, then fills the templates in `store/templates/` with the
+real side panel (the fake-tab gallery of `tools/test-extension.js`, demo chat, light theme) and
+the demo chat's `chat.html` (dark), and checks each image's size and format. Run it after a
+version bump (the hero and marquee show the version), and after a change to the side panel or
+`chat.html` that the images show. Look at every image before committing: real UI visible, nothing
+cut through a line of text, no focus rings.
+
+- **Copy and layout** are in the templates (plain HTML, one `store.css`). They were rebuilt from the
+  Stitch project "Chrome Extension Store Templates" (screens 0001-0007); keep the `data-slot`
+  names, which the script fills. Which panel screen goes in which slot is the `IMAGES` list in
+  `tools/store-screenshots.js`.
+- **Offline:** the templates load only local files (fonts in `store/fonts/`, OFL); the script fails
+  if one tries the network.
+- **Where the images go in the Store:** [CHROME-WEB-STORE.md](CHROME-WEB-STORE.md).
 
 ## Installing a release
 
@@ -117,7 +145,8 @@ Only on the owner's decision. Then, as an admin:
 - **Chrome Web Store.** Not needed yet. Store uploads don't run from this repository: the private
   `Tazzat-Lab/extension-publishing` repository fetches the released zip as data, verifies its
   checksum and submits it, with keyless Google authentication (as for Stitch Orchestrator). Use
-  [PRIVACY.md](PRIVACY.md) as the privacy policy for the store listing.
+  [PRIVACY.md](PRIVACY.md) as the privacy policy for the store listing. What to enter in the
+  listing, the images and the permission justifications: [CHROME-WEB-STORE.md](CHROME-WEB-STORE.md).
 - **Signed `.crx` for self-hosting.** Only needed for installs outside the store via enterprise
   policy.
 
