@@ -27,6 +27,7 @@ feat/… ──PR (squash)──▶ stage ──PR (merge commit)──▶ main 
 | Any pull request | `CI` (`.github/workflows/ci.yml`) | Tests run. The packaged extension `chatgpt-export-<version>.zip` is attached to the run as an artifact (30 days). If the PR sets a new version, CI also checks that `CHANGELOG.md` has a section for it. A pull request into `main` from any branch but `stage` fails the `flow` job. |
 | Merge (push) to `stage` | `CI`, same workflow | Tests and the zip artifact. No release. |
 | Merge (push) to `main` | `CI`, same workflow | Tests and the zip artifact. If the `package.json` version has no published release yet, the `release` job then drafts release `vX.Y.Z` for the merged commit: that version's `CHANGELOG.md` section as notes, the tested zip and `SHA256SUMS.txt`. |
+| Merge (push) to `main`, public repository only | `Pages` (`.github/workflows/pages.yml`) | Builds the live demo with `tools/demo-site.js` and deploys it to GitHub Pages. Skipped while the repository is private. |
 | An admin clicks **Publish release** on the draft | none | GitHub creates tag `vX.Y.Z` on the merged commit and the release goes live. |
 
 A merge that keeps the version only produces the artifact. Releasing is a version bump.
@@ -106,7 +107,10 @@ Only on the owner's decision. Then, as an admin:
 4. Turn on secret scanning and push protection:
    `gh api -X PATCH repos/tazzat-hub/chatgpt-export --input` a file with
    `{"security_and_analysis":{"secret_scanning":{"status":"enabled"},"secret_scanning_push_protection":{"status":"enabled"}}}`.
-5. Check: `gh api repos/tazzat-hub/chatgpt-export/rulesets` lists five rulesets.
+5. Turn on GitHub Pages from Actions: `gh api -X POST repos/tazzat-hub/chatgpt-export/pages -f build_type=workflow`,
+   then run the **Pages** workflow (Actions → Pages → Run workflow). The README's live demo
+   link (`https://tazzat-hub.github.io/chatgpt-export/`) works from then on.
+6. Check: `gh api repos/tazzat-hub/chatgpt-export/rulesets` lists five rulesets.
 
 ## Later (not set up)
 

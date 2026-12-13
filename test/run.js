@@ -19,7 +19,7 @@ const steps = [
     node('test/fixtures/make-demo.js');
     if (fixtures.some((f, i) => fs.readFileSync(f, 'utf8') !== before[i])) throw new Error('test/fixtures/*.json were out of date: run "npm run fixtures" and commit them');
   }],
-  ['CLI export', () => node('tools/export.js', path.join(work, 'cli'), ...fixtures)],
+  ['CLI export and the demo site', () => { node('tools/export.js', path.join(work, 'cli'), ...fixtures); node('tools/demo-site.js', path.join(work, 'site')); }],
   ['viewer checks', () => node('test/check-viewer.js', path.join(work, 'cli'))],
   ['extension build', () => node('tools/build-extension.js', '--zip')],
   ['extension: offline (same as CLI) and save to folder', () => node('tools/test-extension.js', 'offline', path.join(work, 'offline'), fixtures[0])],
