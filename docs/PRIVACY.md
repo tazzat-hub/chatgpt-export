@@ -3,6 +3,9 @@
 **Everything runs on your computer. The extension sends your chats to no server: it has no
 backend, no account, no analytics and no tracking.**
 
+Chat Archive is an independent project, **not affiliated with OpenAI**. ChatGPT is named only to
+say which site the extension works with.
+
 ## What the extension reads, and from where
 
 | What | From | How |
@@ -17,6 +20,14 @@ downloaded; the export lists it as not downloaded.
 
 Nothing is uploaded: these requests only download. The extension sends no chat text, file or
 usage data anywhere, and nothing reaches the extension's authors.
+
+### The generated-file header
+
+To download files GPT generated (`sandbox:` links), the extension's requests to chatgpt.com carry
+the header `x-openai-web-frontend: codex_webview`. It is the same value ChatGPT's own page sends
+for these downloads; without it ChatGPT answers "File not available". It is a fixed value that
+holds nothing about you or the chat. If ChatGPT still says the file is gone, the extension asks
+once more without the header. No other request sends it.
 
 ## What it writes
 

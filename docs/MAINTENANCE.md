@@ -71,28 +71,57 @@ uses it (diagrams for mermaid, math for temml) and look at it. A new major versi
 temml can change rendering. Keep `THIRD_PARTY_NOTICES.txt` (in `tools/build-extension.js`) in
 step with what is bundled.
 
-## GitHub and the org rules
+## GitHub rules
 
-The Tazzat-Lab organization applies these to every repo, including this one:
+The repository lives in the `tazzat-hub` organization. Its rules are repository rulesets, kept as
+JSON in [`.github/rulesets/`](../.github/rulesets/):
 
-- **Actions must be pinned to full commit SHAs.** To update an action, resolve the new tag with
+| Ruleset | Effect |
+| --- | --- |
+| `main-required-pr-and-ci` | Changes reach `main` only by pull request, merged with a merge commit, after the `flow` and `test` checks pass. `flow` fails any pull request into `main` that doesn't come from `stage`. |
+| `main-maintainer-review` | A code owner (`.github/CODEOWNERS`) approves pull requests into `main`, and only admins can merge into `main` (restrict updates). Admins bypass both in the pull request, so a member's approved pull request still waits for an admin to merge it. |
+| `release-branch-no-force-push-no-delete` | `main` can't be force-pushed or deleted. |
+| `stage-required-pr-and-ci` | Changes reach `stage` only by squash-merged pull request after `test` passes; `stage` can't be force-pushed or deleted. |
+| `stage-maintainer-review` | A code owner approves every pull request into `stage`, Dependabot's included, and only admins can merge into `stage` (restrict updates). Admins bypass both in the pull request. |
+| `version-tags-admin-only` | Only admins create, move or delete `v*` tags. This is why the release workflow drafts a release and an admin publishes it (RELEASING.md). |
+
+Why the admin bypass: GitHub never lets the author of a pull request approve it, and the
+maintainer opens most pull requests (agents push as the maintainer). The bypass is limited to
+pull requests, so nobody, admins included, can push directly to `main` or `stage`, and the CI
+rulesets (`*-required-pr-and-ci`) have no bypass at all. A member without admin rights needs the
+maintainer to merge their pull requests; they can never merge into `stage` or `main` themselves.
+
+`tazzat-hub` is on GitHub's free plan, which enforces rulesets only on public repositories. While
+the repository is private the files are the plan, not enforced; they are applied when it goes
+public (RELEASING.md, "Making the repository public"). The `flow` check runs either way.
+
+Project rules that no setting enforces:
+
+- **Actions are pinned to full commit SHAs.** To update an action, resolve the new tag with
   `gh api repos/<owner>/<action>/commits/<tag> -q .sha` and keep the version in the comment
-  (`# v7.0.1`). A tag like `@v7` fails the run.
-- **`version-tags-admin-only`:** only admins can create, move or delete `v*` tags. This is why the
-  release workflow drafts a release and an admin publishes it (RELEASING.md).
-- **`main`** can't be force-pushed or deleted.
+  (`# v7.0.1`). Dependabot (`.github/dependabot.yml`) proposes these updates weekly as pull
+  requests into `stage`.
 
 CI artifacts (the zip of each run) expire after 30 days; releases are permanent.
 
 ## Repository status and open decisions
 
-- The repository is **private** and the licence is **UNLICENSED** (no licence chosen).
-- **Before making it public:**
-  - **Name.** OpenAI's brand guidelines don't allow "GPT"/"ChatGPT" in product names, so rename
-    the extension and add "Not affiliated with OpenAI".
-  - **Licence.** Choose one; MIT fits the bundled libraries.
-  - **History.** Rewrite the commits, which carry a personal email address as author, to a
-    GitHub no-reply address.
-  - **Risk to note in the README.** OpenAI's Terms of Use forbid "automatically or programmatically
-    extracting data or Output". Exporting your own chats this way is a grey area.
-- **Chrome Web Store:** not planned yet (RELEASING.md, "Later").
+- The repository is **private** in `tazzat-hub`, licensed under **Apache-2.0**. Its history was
+  rewritten so that every commit carries a GitHub no-reply address. The earlier private repository
+  `Tazzat-Lab/chatgpt-export` keeps the original history.
+- **Settled:**
+  - **Name.** OpenAI's brand guidelines don't allow "GPT"/"ChatGPT" in a product name, so the
+    extension is called **Chat Archive** (manifest `name` and `short_name`, side panel, README,
+    release title). "ChatGPT" appears only to say which site it works with. The repository,
+    `package.json` name, CLI and release zip (`chatgpt-export-<version>.zip`) keep the old name:
+    the CI and release workflows depend on the zip name.
+  - **Not affiliated with OpenAI.** Stated in the README, PRIVACY.md and the manifest description.
+  - **Terms of Use.** OpenAI's Terms of Use forbid "automatically or programmatically extracting
+    data or Output". The README ("OpenAI's Terms of Use") says exporting your own chats this way
+    is a grey area and leaves the decision to users.
+  - **Generated-file header.** Downloading generated files sends `x-openai-web-frontend:
+    codex_webview` (see "Fetching and login"), the value ChatGPT's own page sends. PRIVACY.md and
+    the README's "Privacy" section say so.
+- **Chrome Web Store:** not planned yet (RELEASING.md, "Later"). The listing worksheet is ready in
+  [CHROME-WEB-STORE.md](CHROME-WEB-STORE.md), with its open points (privacy policy page, icon
+  color, remote-code answer).

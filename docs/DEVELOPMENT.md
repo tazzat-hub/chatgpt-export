@@ -23,7 +23,9 @@ npm test                            # everything CI runs; ~1-2 minutes
 | `npm run build:zip` | Same, plus `dist/chatgpt-export-<version>.zip` (the release package). |
 | `npm run fixtures` | Regenerates `test/fixtures/*.json` from `test/fixtures/make-demo.js`. |
 | `npm run export -- <outDir> <raw.json>...` | CLI export of saved payloads, no downloads. |
-| `npm run screenshots` | Regenerates `docs/screenshots/` from the demo chat. |
+| `npm run demo-site` | Builds the live demo (the demo chat's export as a static site) in `.screens/site`; open its `index.html`. CI deploys the same site to GitHub Pages. |
+| `npm run screenshots` | Regenerates `docs/screenshots/` from the demo chat: `chat.html` and the side panel, each in light and dark (the README picks one by the reader's theme). Builds the extension first. |
+| `npm run store-screenshots` | Regenerates `docs/store/`: the Chrome Web Store screenshots and promo tiles (also the README hero and gallery), from `store/templates/` filled with the real side panel and the demo chat. Builds the extension and the demo site first. See RELEASING.md, "Store and README images". |
 | `npm run icons` | Regenerates `extension/icons/*.png` from the SVG in `tools/make-icons.js`. |
 | `npm run build && node tools/test-extension.js gallery <outDir> test/fixtures/edge.json` | Screenshots of every side panel screen, light and dark (design review). |
 
@@ -49,6 +51,7 @@ npm test                            # everything CI runs; ~1-2 minutes
 | Side panel: picker, overview, steps, errors, retries, saving | `extension/panel-entry.js`, `panel.html`, `panel.css` (all styling) |
 | Toolbar button (opens the side panel), permissions | `extension/background.js`, `extension/manifest.json` |
 | Bundling, bundled libraries, licence notices | `tools/build-extension.js` |
+| Store and README images | `store/templates/` (HTML + `store.css`), `store/fonts/` (Inter, JetBrains Mono, OFL), `tools/store-screenshots.js` → `docs/store/` |
 
 `core/` has no file system or browser dependency: the Node CLI (`tools/export.js`) and the
 extension's sandbox page run the same code, and the tests check that both produce the same files.
@@ -130,7 +133,7 @@ data and a session that can act as you.
 - Try the combined changes from `stage` before a release: the zip artifact of the latest CI run on
   `stage`, or `npm run build` on a `stage` checkout.
 - A release is a pull request `stage` → `main`, merged with a merge commit. CI fails pull requests
-  into `main` from any other branch. `main` can't be force-pushed or deleted (org rule). Details:
+  into `main` from any other branch. `main` can't be force-pushed or deleted (repository ruleset). Details:
   [RELEASING.md](RELEASING.md).
 - Commit messages use Conventional Commit prefixes: `feat:`, `fix:`, `docs:`, `ci:`, `chore:`.
 - User-visible changes get a line under `## Unreleased` in `CHANGELOG.md`.

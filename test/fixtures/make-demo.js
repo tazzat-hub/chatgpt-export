@@ -107,9 +107,8 @@ const a2 = nodes[u2].children.at(-1);
 const u3 = add(a2, msg('user', text('Draw the three days as a diagram.')));
 const last = add(u3, msg('assistant', text(`\`\`\`mermaid
 flowchart LR
-  A[Day 1: Alfama and the castle] --> B[Day 2: Belém and the river]
-  B --> C[Day 3: Sintra day trip]
-  A -. tram 28 .-> B
+  A[Day 1: Alfama and the castle] -- tram 28 --> B[Day 2: Belém and the river]
+  B -. train from Rossio .-> C[Day 3: Sintra day trip]
 \`\`\`
 
 Day 3 needs an early train from Rossio (about 40 minutes).`)));

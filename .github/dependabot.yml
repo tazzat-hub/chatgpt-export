@@ -1,0 +1,10 @@
+version: 2
+updates:
+  # Pull requests go into stage like any other change; CI fails pull requests into main from
+  # any branch but stage.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    target-branch: "stage"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5

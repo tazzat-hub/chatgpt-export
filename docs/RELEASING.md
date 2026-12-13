@@ -10,7 +10,8 @@ feat/… ──PR (squash)──▶ stage ──PR (merge commit)──▶ main 
 ```
 
 - **Feature branches** start from `stage` and open a pull request into `stage`. Squash-merge
-  them once CI is green.
+  them once CI is green and the maintainer has approved (MAINTENANCE.md, "GitHub rules").
+  Only an admin merges into `stage` and `main`.
 - **`stage`** collects the next release. Every push to it builds the extension zip as a CI
   artifact, so the combined changes can be tried in Chrome before they reach `main`.
 - **`main`** only receives pull requests from `stage` (CI fails any other pull request into
@@ -26,12 +27,13 @@ feat/… ──PR (squash)──▶ stage ──PR (merge commit)──▶ main 
 | Any pull request | `CI` (`.github/workflows/ci.yml`) | Tests run. The packaged extension `chatgpt-export-<version>.zip` is attached to the run as an artifact (30 days). If the PR sets a new version, CI also checks that `CHANGELOG.md` has a section for it. A pull request into `main` from any branch but `stage` fails the `flow` job. |
 | Merge (push) to `stage` | `CI`, same workflow | Tests and the zip artifact. No release. |
 | Merge (push) to `main` | `CI`, same workflow | Tests and the zip artifact. If the `package.json` version has no published release yet, the `release` job then drafts release `vX.Y.Z` for the merged commit: that version's `CHANGELOG.md` section as notes, the tested zip and `SHA256SUMS.txt`. |
+| Merge (push) to `main`, public repository only | `Pages` (`.github/workflows/pages.yml`) | Builds the live demo with `tools/demo-site.js` and deploys it to GitHub Pages. Skipped while the repository is private. |
 | An admin clicks **Publish release** on the draft | none | GitHub creates tag `vX.Y.Z` on the merged commit and the release goes live. |
 
 A merge that keeps the version only produces the artifact. Releasing is a version bump.
 
-**Why a draft:** the Tazzat-Lab org ruleset `version-tags-admin-only` lets only admins create `v*`
-tags in every org repo, so the workflow can't create the tag. A draft has no tag until it is
+**Why a draft:** the ruleset `version-tags-admin-only` lets only admins create `v*` tags
+(MAINTENANCE.md, "GitHub rules"), so the workflow can't create the tag. A draft has no tag until it is
 published, and publishing creates the tag as the admin who clicks.
 
 The tests need no ChatGPT account. CI runs `npm test` with these steps:
@@ -69,6 +71,8 @@ latest CI run on `stage`, or `npm run build` on a `stage` checkout):
    - set `"version": "X.Y.Z"` in `package.json`, then run `npm install --package-lock-only` so the
      lock file matches;
    - optional: update the screenshots with `npm run screenshots`;
+   - run `npm run store-screenshots` and commit `docs/store/`: the hero and marquee show the
+     version from `package.json` (see "Store and README images");
    - check the notes locally: `node tools/release-notes.js vX.Y.Z` prints what the release will say.
 2. Squash-merge it into `stage`.
 3. Open the release pull request `stage` → `main`
@@ -88,21 +92,64 @@ fails, fix the cause and re-run the failed job from the run page, or merge the f
 `vX.Y.Z` left on an older commit blocks the job (it says so); an admin deletes it with
 `git push origin :refs/tags/vX.Y.Z`.
 
+## Store and README images
+
+`docs/store/` holds the Chrome Web Store images, which the README also shows:
+`screenshot-1.png` to `screenshot-5.png` (1280×800), `promo-small.png` (440×280) and
+`promo-marquee.png` (1400×560), all 24-bit PNG without alpha as the Store requires. Regenerate
+them with:
+
+```sh
+npm run store-screenshots
+```
+
+It builds the extension and the demo site, then fills the templates in `store/templates/` with the
+real side panel (the fake-tab gallery of `tools/test-extension.js`, demo chat, light theme) and
+the demo chat's `chat.html` (dark), and checks each image's size and format. Run it after a
+version bump (the hero and marquee show the version), and after a change to the side panel or
+`chat.html` that the images show. Look at every image before committing: real UI visible, nothing
+cut through a line of text, no focus rings.
+
+- **Copy and layout** are in the templates (plain HTML, one `store.css`). They were rebuilt from the
+  Stitch project "Chrome Extension Store Templates" (screens 0001-0007); keep the `data-slot`
+  names, which the script fills. Which panel screen goes in which slot is the `IMAGES` list in
+  `tools/store-screenshots.js`.
+- **Offline:** the templates load only local files (fonts in `store/fonts/`, OFL); the script fails
+  if one tries the network.
+- **Where the images go in the Store:** [CHROME-WEB-STORE.md](CHROME-WEB-STORE.md).
+
 ## Installing a release
 
 Download the zip from the release and unzip it. In Chrome, open `chrome://extensions`, turn on
 **Developer mode** and click **Load unpacked** on the unzipped folder. To update, replace the folder
 contents and click the reload icon on the extension card.
 
+## Making the repository public
+
+Only on the owner's decision. Then, as an admin:
+
+1. Settle the open items in MAINTENANCE.md ("Repository status and open decisions").
+2. `gh repo edit tazzat-hub/chatgpt-export --visibility public --accept-visibility-change-consequences`
+3. Apply the rulesets (the free plan enforces them only on public repositories):
+   `for f in .github/rulesets/*.json; do gh api repos/tazzat-hub/chatgpt-export/rulesets --input "$f"; done`
+4. Turn on secret scanning and push protection:
+   `gh api -X PATCH repos/tazzat-hub/chatgpt-export --input` a file with
+   `{"security_and_analysis":{"secret_scanning":{"status":"enabled"},"secret_scanning_push_protection":{"status":"enabled"}}}`.
+5. Turn on GitHub Pages from Actions: `gh api -X POST repos/tazzat-hub/chatgpt-export/pages -f build_type=workflow`,
+   then run the **Pages** workflow (Actions → Pages → Run workflow). The README's live demo
+   link (`https://tazzat-hub.github.io/chatgpt-export/`) works from then on.
+6. Check: `gh api repos/tazzat-hub/chatgpt-export/rulesets` lists six rulesets.
+
 ## Later (not set up)
 
-- **Chrome Web Store.** Not needed yet. When it is:
-  1. Create a developer account.
-  2. Add a `publish` job that uploads the same zip with the Chrome Web Store API (client ID,
-     secret and refresh token as repository secrets).
-  3. Use [PRIVACY.md](PRIVACY.md) as the privacy policy for the store listing.
+- **Chrome Web Store.** Not needed yet. Store uploads don't run from this repository: the private
+  `Tazzat-Lab/extension-publishing` repository fetches the released zip as data, verifies its
+  checksum and submits it, with keyless Google authentication (as for Stitch Orchestrator). Use
+  [PRIVACY.md](PRIVACY.md) as the privacy policy for the store listing. What to enter in the
+  listing, the images and the permission justifications: [CHROME-WEB-STORE.md](CHROME-WEB-STORE.md).
 - **Signed `.crx` for self-hosting.** Only needed for installs outside the store via enterprise
   policy.
 
-Actions are pinned to full commit SHAs (the Tazzat-Lab org requires it). To update one, resolve the new
-tag with `gh api repos/<owner>/<action>/commits/<tag> -q .sha` and keep the version in the comment.
+Actions are pinned to full commit SHAs (a project rule, MAINTENANCE.md "GitHub rules"). To update one,
+resolve the new tag with `gh api repos/<owner>/<action>/commits/<tag> -q .sha` and keep the version
+in the comment.

@@ -20,10 +20,16 @@ const { unzipSync } = require('fflate');
 const root = path.resolve(__dirname, '..');
 const ext = path.join(root, 'dist', 'extension');
 const [mode, work, ...rest] = process.argv.slice(2);
-const headed = rest.includes('--headed');
-const shotAt = rest.indexOf('--shot');
-const shot = shotAt >= 0 ? rest[shotAt + 1] : null;
-const args = rest.filter((a, i) => a !== '--headed' && (shotAt < 0 || (i !== shotAt && i !== shotAt + 1)));
+// --headed is a switch; every other --flag takes a value (--shot <png>, and for gallery --spec,
+// --scale, --css: see the gallery mode below)
+const flags = {}; const args = [];
+for (let i = 0; i < rest.length; i++) {
+  if (rest[i] === '--headed') flags.headed = true;
+  else if (rest[i].startsWith('--')) flags[rest[i].slice(2)] = rest[++i];
+  else args.push(rest[i]);
+}
+const headed = !!flags.headed;
+const shot = flags.shot || null;
 let failures = 0;
 const check = (ok, what) => { if (!ok) { failures++; console.log('CHECK FAILED:', what); } else console.log('ok  ', what); };
 const PANEL = { width: 400, height: 760 };
@@ -32,6 +38,7 @@ async function launch() {
   const profile = path.join(work, 'profile');
   const ctx = await chromium.launchPersistentContext(profile, {
     channel: 'chromium', headless: !headed, acceptDownloads: true, ...(process.env.UA ? { userAgent: process.env.UA } : {}),
+    ...(flags.scale ? { deviceScaleFactor: Number(flags.scale) } : {}),
     args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`],
   });
   let [sw] = ctx.serviceWorkers();
@@ -209,6 +216,11 @@ function compare(aDir, bDir) {
     } else if (mode === 'gallery') {
       // Screenshots of every panel screen in light and dark (fake tab), for design review and docs:
       // <workDir>/<screen>-<light|dark>.png. Not part of npm test.
+      // With --spec <file.json>, only the listed shots, each at its own size (tools/store-screenshots.js):
+      //   [{ "shot": "0155-ready", "out": "ready.png", "scheme": "light", "width": 360, "height": 560, "plan": {...} }]
+      // "plan" is merged into the shot's fake-tab plan (e.g. a longer recent-chats list); "collapse": true
+      // closes the open sections (Activity, Details) for a short panel. --scale <n> sets
+      // the device scale factor, --css <file> adds a style sheet to the panel (fonts).
       const [[cid, { body }]] = Object.entries(JSON.parse(fs.readFileSync(args[0], 'utf8')));
       const pick = async (p) => { await p.waitForSelector('#this-tab .px-card', { timeout: 20_000 }); await p.click('#this-tab .px-card'); };
       const shots = [
@@ -217,24 +229,34 @@ function compare(aDir, bDir) {
         ['0125-picker-logged-out', { list: { ok: false, code: 'logged-out', error: 'not logged in' } }, (p) => p.waitForSelector('#recent-note:not([hidden])')],
         ['0130-overview', {}, async (p) => { await pick(p); await p.waitForSelector('#prepare:not([disabled])'); await p.click('.px-collapse summary'); }],
         ['0140-preparing', { slow: true }, async (p) => { await pick(p); await prepareFromOverview(p); await p.waitForSelector('#steps li.run'); }],
+        ['0155-ready', {}, async (p) => { await pick(p); await prepareFromOverview(p); await visible(p, 's-result', 60_000); }],
         ['0150-ready-problems', { goneUntilRetry: true }, async (p) => { await pick(p); await prepareFromOverview(p); await visible(p, 's-result', 60_000); await p.click('#problems-title'); await p.click('#logbox summary'); }],
         ['0160-error', { conv: { ok: false, code: 'logged-out', error: 'not logged in' } }, async (p) => { await pick(p); await visible(p, 's-error'); await p.click('#logbox summary'); }],
         ['0170-file', {}, async (p) => { await p.waitForSelector('#this-tab .px-card'); await p.click('[data-for~="s-pick"] .to-file'); await visible(p, 's-file'); }],
         ['0180-privacy', {}, async (p) => { await p.waitForSelector('#this-tab .px-card'); await p.click('#menu summary'); await p.click('#open-privacy'); await p.waitForSelector('#privacy:not([hidden])'); }],
         ['0142-preparing-retry', { rateLimitFirst: true }, async (p) => { await pick(p); await prepareFromOverview(p); await p.waitForSelector('#waitnote:not([hidden])'); await p.$eval('#logbox', (d) => { d.open = true; }); }],
       ];
-      for (const scheme of ['light', 'dark']) {
-        for (const [name, plan, go] of shots) {
-          const page = await mockPage(ctx, cid, body, plan);
-          await page.emulateMedia({ colorScheme: scheme });
-          await page.goto(panelUrl);
-          await go(page);
-          await page.waitForTimeout(300);
-          await page.screenshot({ path: path.join(work, `${name}-${scheme}.png`) });
-          await page.close();
-        }
+      const byName = Object.fromEntries(shots.map(([name, plan, go]) => [name, { plan, go }]));
+      const list = flags.spec ? JSON.parse(fs.readFileSync(flags.spec, 'utf8'))
+        : ['light', 'dark'].flatMap((scheme) => shots.map(([name]) => ({ shot: name, scheme, out: `${name}-${scheme}.png` })));
+      const css = flags.css ? fs.readFileSync(flags.css, 'utf8') : null;
+      for (const s of list) {
+        if (!byName[s.shot]) throw new Error(`unknown gallery shot ${s.shot}`);
+        const { plan, go } = byName[s.shot];
+        const page = await mockPage(ctx, cid, body, { ...plan, ...s.plan });
+        if (s.width) await page.setViewportSize({ width: s.width, height: s.height });
+        await page.emulateMedia({ colorScheme: s.scheme });
+        await page.goto(panelUrl);
+        if (css) await page.addStyleTag({ content: css });
+        await go(page);
+        if (css) await page.evaluate(() => document.fonts.ready);
+        if (s.collapse) await page.$$eval('details[open]', (ds) => ds.forEach((d) => { d.open = false; }));
+        await page.evaluate(() => document.activeElement?.blur()); // no focus ring in the picture
+        await page.waitForTimeout(300);
+        await page.screenshot({ path: path.join(work, s.out) });
+        await page.close();
       }
-      check(true, `gallery: ${shots.length * 2} screenshots in ${work}`);
+      check(true, `gallery: ${list.length} screenshots in ${work}`);
     } else if (mode === 'errors') {
       // Failure scenarios with the fake tab; each must end in a clear message, not a hang.
       const [[cid, { body }]] = Object.entries(JSON.parse(fs.readFileSync(args[0], 'utf8')));

@@ -1,6 +1,9 @@
-# ChatGPT Export
+# Chat Archive
 
-A Chrome extension that saves a ChatGPT chat to a folder, keeping what other exporters lose:
+<img alt="Chat Archive: every ChatGPT chat, saved as a folder. The side panel lists the chat in this tab and recent chats" src="docs/store/screenshot-1.png">
+
+**Chat Archive** is a Chrome extension that works with ChatGPT: it saves a ChatGPT chat to a
+folder, keeping what other exporters lose:
 
 - **the interactive UI GPT draws in its answers**: cards, forms, sliders, timers, charts, maps, and
   HTML apps it wrote. They keep working offline.
@@ -20,12 +23,30 @@ Each export serves two readers:
 **Private by design:** everything runs on your computer. Your chats are sent to no server: no
 backend, no account, no analytics. See [Privacy](#privacy).
 
-![Exported chat with an interactive budget card](docs/screenshots/chat-dark.png)
+**Not affiliated with OpenAI.** Chat Archive is an independent project. ChatGPT is a trademark of
+OpenAI; it is named here only to say which site the extension works with.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/chat-dark.png"><img alt="An exported chat: the question with its attachment, an interactive budget card and a chart" src="docs/screenshots/chat-light.png"></picture>
+
+**[Try the live demo](https://tazzat-hub.github.io/chatgpt-export/)**: the export of an invented chat, as
+`chat.html` in your browser. Move the slider, switch versions, open **Search & view**. Its
+[chat.md](https://tazzat-hub.github.io/chatgpt-export/chat.md) is there too.
+
+## Screenshots
+
+| Export from the side panel | The result, offline |
+| --- | --- |
+| <img alt="The side panel docked next to a web page, preparing an export" src="docs/store/screenshot-2.png"> | <img alt="The exported chat.html in dark, with an interactive budget card" src="docs/store/screenshot-4.png"> |
+
+<img alt="Three side panel states: ready, waiting to retry a rate-limited download, and not logged in" src="docs/store/screenshot-5.png">
+
+These images are made from the real side panel and the demo chat with `npm run store-screenshots`
+(see [docs/RELEASING.md](docs/RELEASING.md), "Store and README images").
 
 ## Install
 
 1. Download `chatgpt-export-<version>.zip` from the latest
-   [release](https://github.com/Tazzat-Lab/chatgpt-export/releases) and unzip it.
+   [release](https://github.com/tazzat-hub/chatgpt-export/releases) and unzip it.
 2. In Chrome, open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and
    pick the unzipped folder.
 3. Pin the extension (puzzle icon → pin) so its button is in the toolbar.
@@ -36,7 +57,7 @@ same way.
 
 ## Use
 
-1. Click the **ChatGPT Export** button in the toolbar. The side panel opens next to the page.
+1. Click the **Chat Archive** button in the toolbar. The side panel opens next to the page.
 2. Pick a chat: the one in the current tab, another open ChatGPT tab, or one of your recent chats
    (search by title). With no ChatGPT tab open, **Open ChatGPT** opens one.
 3. The panel reads the chat and shows what the export will hold: messages, files to download, UI
@@ -47,7 +68,9 @@ same way.
 
 Keep a ChatGPT tab open until the export has finished.
 
-![The side panel after a finished export](docs/screenshots/exporter.png)
+| Pick a chat | Export ready |
+| --- | --- |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/panel-picker-dark.png"><img alt="The side panel listing the chat in this tab and recent chats" src="docs/screenshots/panel-picker-light.png" width="300"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/panel-ready-dark.png"><img alt="The side panel after a finished export, with Save to folder and Save as .zip" src="docs/screenshots/panel-ready-light.png" width="300"></picture> |
 
 The panel can also export from a file (**Export from a file…**), but then the chat's files are
 not downloaded. It accepts:
@@ -66,7 +89,7 @@ for a security check, the chat is missing, or requests are rate-limited.
 - **Reporting:** **Copy error details** appears only when something failed. It copies the error
   and the failed steps, without the chat's id, title or the names of files that downloaded fine.
 
-![An error with its explanation](docs/screenshots/exporter-error.png)
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/panel-error-dark.png"><img alt="The side panel explaining that you are not logged in to ChatGPT, with Try again" src="docs/screenshots/panel-error-light.png" width="300"></picture>
 
 ## What you get
 
@@ -85,14 +108,14 @@ Lisbon-trip-on-a-budget-demo_00000000/
 The interactive UI works offline: buttons, sliders, forms and timers update as they do in ChatGPT.
 The theme button switches between auto, light and dark.
 
-| Light theme | Mermaid diagram (Diagram / Code) |
-| --- | --- |
-| ![Light theme](docs/screenshots/chat-light.png) | ![Mermaid diagram](docs/screenshots/mermaid.png) |
+Mermaid diagrams are drawn, with a **Code** view of their source:
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/mermaid-dark.png"><img alt="A Mermaid diagram of the three days with Diagram, Code and Copy buttons" src="docs/screenshots/mermaid-light.png"></picture>
 
 Edited and regenerated messages keep all their versions, behind the same `‹ 2/2 ›` switcher as in
-ChatGPT:
+ChatGPT (above the answer, top left). Math, highlighted code and tables render as in ChatGPT:
 
-![Version switcher, code highlighting and a table](docs/screenshots/versions.png)
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/versions-dark.png"><img alt="A regenerated answer showing version 2 of 2, with a formula, Python code and a table" src="docs/screenshots/versions-light.png"></picture>
 
 ### chat.md
 
@@ -123,6 +146,13 @@ Shows (initial state):
 The rest of the answer follows the same way: code blocks, tool calls with their output, chart data
 as tables, and the other versions of edited messages at the end.
 
+## OpenAI's Terms of Use
+
+OpenAI's [Terms of Use](https://openai.com/policies/terms-of-use/) forbid "automatically or
+programmatically extracting data or Output" from its services. Chat Archive reads your own chats
+with your own login, the way the ChatGPT page does, but it is still a program doing it, so
+exporting this way is a grey area. Decide for yourself whether to use it.
+
 ## Privacy
 
 Everything happens on your computer. Full details: [docs/PRIVACY.md](docs/PRIVACY.md).
@@ -130,6 +160,9 @@ Everything happens on your computer. Full details: [docs/PRIVACY.md](docs/PRIVAC
 - **No servers.** The extension has no backend. It only talks to chatgpt.com and OpenAI's file servers,
   and only to download: the chat (with your existing login) and its files and images. It uploads
   nothing, and Chrome blocks it from every other website.
+- **Generated-file header.** To download files GPT generated, its requests carry the header
+  `x-openai-web-frontend: codex_webview`, the same value ChatGPT's own page sends; without it
+  ChatGPT refuses those downloads. It identifies no one and carries no data.
 - **No tracking.** No account, no analytics, no error reporting.
 - **Local only.** Exports are written only to your disk, where you choose.
 - **Offline export.** `chat.html` contacts nothing by itself; only links you click and HTML apps
@@ -145,6 +178,7 @@ npm test              # everything CI runs: fixtures, CLI export, viewer checks,
 npm run build         # → dist/extension (Load unpacked); npm run build:zip also writes the release zip
 npm run export -- <outDir> <raw.json>   # CLI export of a saved payload: { "<id>": { "body": … } }
 npm run screenshots   # regenerate docs/screenshots from the demo chat
+npm run store-screenshots   # regenerate docs/store: Chrome Web Store and README images
 ```
 
 The tests use invented chats (`test/fixtures`), never real ones.
@@ -153,7 +187,7 @@ The tests use invented chats (`test/fixtures`), never real ones.
 | --- | --- |
 | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Setup, commands, where things live, tests, checking real chats, rules, workflow |
 | [docs/how-it-works.md](docs/how-it-works.md) | ChatGPT's data format, export folder, viewer, extension design, code layout |
-| [docs/MAINTENANCE.md](docs/MAINTENANCE.md) | What breaks over time and how to fix it, dependencies, org rules, open decisions |
+| [docs/MAINTENANCE.md](docs/MAINTENANCE.md) | What breaks over time and how to fix it, dependencies, GitHub rules, open decisions |
 | [docs/RELEASING.md](docs/RELEASING.md) | Branches (feature → `stage` → `main`), CI, versioning, the release pipeline (draft on merge, admin publishes) |
 | [docs/PRIVACY.md](docs/PRIVACY.md) | What the extension reads, writes and never sends; permissions |
 | [CHANGELOG.md](CHANGELOG.md) | Changes per version |
@@ -167,3 +201,8 @@ The tests use invented chats (`test/fixtures`), never real ones.
 - Files ChatGPT has deleted (old uploads expire) can't be downloaded. They are listed in
   `manifest.json`.
 - Actions that need ChatGPT, such as a button that sends a message, show a notice instead.
+
+## Licence
+
+[Apache License 2.0](LICENSE). Third-party libraries bundled in the extension keep their own
+licences, listed in `THIRD_PARTY_NOTICES.txt` inside the release zip.

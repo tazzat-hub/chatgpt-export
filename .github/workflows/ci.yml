@@ -4,11 +4,11 @@ name: CI
 #
 # Every push to main or stage and every pull request: tests and packages the extension. The
 # packaged extension (chatgpt-export-<version>.zip, ready for "Load unpacked") is kept as a run
-# artifact. A pull request into main must come from stage.
+# artifact. A pull request into main must come from this repository's stage branch.
 #
 # A push to main (a merged pull request) whose package.json version has no published release
 # yet also drafts release v<version>: notes from that version's CHANGELOG.md section, the tested
-# zip and SHA256SUMS.txt. An admin publishes the draft (org rule: only admins create v* tags).
+# zip and SHA256SUMS.txt. An admin publishes the draft (ruleset: only admins create v* tags).
 # Pushes that keep the version only produce the artifact. See docs/RELEASING.md.
 
 on:
@@ -32,8 +32,9 @@ jobs:
       - name: Pull requests into main come from stage
         env:
           HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
         run: |
-          if [ "$HEAD_REF" != stage ]; then
+          if [ "$HEAD_REF" != stage ] || [ "$HEAD_REPO" != "$GITHUB_REPOSITORY" ]; then
             echo "::error::Pull requests into main must come from stage. Retarget this pull request to stage (gh pr edit --base stage); see docs/RELEASING.md."
             exit 1
           fi
@@ -128,7 +129,7 @@ jobs:
           sha256sum "chatgpt-export-$VERSION.zip" > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
-      # A draft, not a published release: the Tazzat-Lab org rule "version-tags-admin-only" lets
+      # A draft, not a published release: the ruleset "version-tags-admin-only" lets
       # only admins create v* tags. A draft has no tag yet; an admin clicks Publish and GitHub
       # creates tag vX.Y.Z on the merged commit as that admin.
       - name: Draft the GitHub release
@@ -152,7 +153,7 @@ jobs:
             "dist/chatgpt-export-$VERSION.zip" dist/SHA256SUMS.txt \
             --draft \
             --target "$GITHUB_SHA" \
-            --title "ChatGPT Export v$VERSION" \
+            --title "Chat Archive v$VERSION" \
             --notes-file release-notes.md \
             "${pre[@]}")
           echo "::notice::Draft release v$VERSION is ready. An admin publishes it: $url"
