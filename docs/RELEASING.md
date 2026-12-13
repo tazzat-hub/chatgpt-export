@@ -30,8 +30,8 @@ feat/… ──PR (squash)──▶ stage ──PR (merge commit)──▶ main 
 
 A merge that keeps the version only produces the artifact. Releasing is a version bump.
 
-**Why a draft:** the Tazzat-Lab org ruleset `version-tags-admin-only` lets only admins create `v*`
-tags in every org repo, so the workflow can't create the tag. A draft has no tag until it is
+**Why a draft:** the ruleset `version-tags-admin-only` lets only admins create `v*` tags
+(MAINTENANCE.md, "GitHub rules"), so the workflow can't create the tag. A draft has no tag until it is
 published, and publishing creates the tag as the admin who clicks.
 
 The tests need no ChatGPT account. CI runs `npm test` with these steps:
@@ -94,15 +94,28 @@ Download the zip from the release and unzip it. In Chrome, open `chrome://extens
 **Developer mode** and click **Load unpacked** on the unzipped folder. To update, replace the folder
 contents and click the reload icon on the extension card.
 
+## Making the repository public
+
+Only on the owner's decision. Then, as an admin:
+
+1. Settle the open items in MAINTENANCE.md ("Repository status and open decisions").
+2. `gh repo edit tazzat-hub/chatgpt-export --visibility public --accept-visibility-change-consequences`
+3. Apply the rulesets (the free plan enforces them only on public repositories):
+   `for f in .github/rulesets/*.json; do gh api repos/tazzat-hub/chatgpt-export/rulesets --input "$f"; done`
+4. Turn on secret scanning and push protection:
+   `gh api -X PATCH repos/tazzat-hub/chatgpt-export --input` a file with
+   `{"security_and_analysis":{"secret_scanning":{"status":"enabled"},"secret_scanning_push_protection":{"status":"enabled"}}}`.
+5. Check: `gh api repos/tazzat-hub/chatgpt-export/rulesets` lists five rulesets.
+
 ## Later (not set up)
 
-- **Chrome Web Store.** Not needed yet. When it is:
-  1. Create a developer account.
-  2. Add a `publish` job that uploads the same zip with the Chrome Web Store API (client ID,
-     secret and refresh token as repository secrets).
-  3. Use [PRIVACY.md](PRIVACY.md) as the privacy policy for the store listing.
+- **Chrome Web Store.** Not needed yet. Store uploads don't run from this repository: the private
+  `Tazzat-Lab/extension-publishing` repository fetches the released zip as data, verifies its
+  checksum and submits it, with keyless Google authentication (as for Stitch Orchestrator). Use
+  [PRIVACY.md](PRIVACY.md) as the privacy policy for the store listing.
 - **Signed `.crx` for self-hosting.** Only needed for installs outside the store via enterprise
   policy.
 
-Actions are pinned to full commit SHAs (the Tazzat-Lab org requires it). To update one, resolve the new
-tag with `gh api repos/<owner>/<action>/commits/<tag> -q .sha` and keep the version in the comment.
+Actions are pinned to full commit SHAs (a project rule, MAINTENANCE.md "GitHub rules"). To update one,
+resolve the new tag with `gh api repos/<owner>/<action>/commits/<tag> -q .sha` and keep the version
+in the comment.

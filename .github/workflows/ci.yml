@@ -8,7 +8,7 @@ name: CI
 #
 # A push to main (a merged pull request) whose package.json version has no published release
 # yet also drafts release v<version>: notes from that version's CHANGELOG.md section, the tested
-# zip and SHA256SUMS.txt. An admin publishes the draft (org rule: only admins create v* tags).
+# zip and SHA256SUMS.txt. An admin publishes the draft (ruleset: only admins create v* tags).
 # Pushes that keep the version only produce the artifact. See docs/RELEASING.md.
 
 on:
@@ -128,7 +128,7 @@ jobs:
           sha256sum "chatgpt-export-$VERSION.zip" > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
-      # A draft, not a published release: the Tazzat-Lab org rule "version-tags-admin-only" lets
+      # A draft, not a published release: the ruleset "version-tags-admin-only" lets
       # only admins create v* tags. A draft has no tag yet; an admin clicks Publish and GitHub
       # creates tag vX.Y.Z on the merged commit as that admin.
       - name: Draft the GitHub release
