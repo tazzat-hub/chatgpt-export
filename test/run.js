@@ -1,7 +1,8 @@
 // All automated tests, as CI runs them (no ChatGPT account or chat data needed):
 //   node test/run.js            (npm test)
 // 1. fixtures are up to date with test/fixtures/make-demo.js
-// 2. CLI export of the fixtures, then the viewer checks (test/check-viewer.js)
+// 2. CLI export of the fixtures and the demo site, whose privacy.html must match docs/PRIVACY.md
+//    (test/check-privacy.js), then the viewer checks (test/check-viewer.js)
 // 3. extension build, then extension tests: offline (= CLI output), mock (side panel with a fake
 //    ChatGPT tab, downloads), errors (failure scenarios and file input)
 const { execFileSync } = require('child_process');
@@ -19,7 +20,11 @@ const steps = [
     node('test/fixtures/make-demo.js');
     if (fixtures.some((f, i) => fs.readFileSync(f, 'utf8') !== before[i])) throw new Error('test/fixtures/*.json were out of date: run "npm run fixtures" and commit them');
   }],
-  ['CLI export and the demo site', () => { node('tools/export.js', path.join(work, 'cli'), ...fixtures); node('tools/demo-site.js', path.join(work, 'site')); }],
+  ['CLI export and the demo site (with privacy.html)', () => {
+    node('tools/export.js', path.join(work, 'cli'), ...fixtures);
+    node('tools/demo-site.js', path.join(work, 'site'));
+    node('test/check-privacy.js', path.join(work, 'site'));
+  }],
   ['viewer checks', () => node('test/check-viewer.js', path.join(work, 'cli'))],
   ['extension build', () => node('tools/build-extension.js', '--zip')],
   ['extension: offline (same as CLI) and save to folder', () => node('tools/test-extension.js', 'offline', path.join(work, 'offline'), fixtures[0])],

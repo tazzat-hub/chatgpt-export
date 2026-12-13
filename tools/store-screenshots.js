@@ -111,12 +111,15 @@ async function offline(page, blocked) {
         const r = await measure.evaluate((s) => {
           const el = document.querySelector(`[data-slot="${s}"]`); const f = el?.querySelector('[data-fill]') || el;
           if (!f) return null;
-          const { width, height, bottom } = f.getBoundingClientRect();
-          // T4: the file badges overlap the bottom of the chat window; keep that strip free of text
-          const badges = document.querySelector('[data-slot="files"]')?.getBoundingClientRect();
-          return { width, height, covered: badges ? Math.max(0, Math.ceil(bottom - badges.top)) : 0 };
+          const { width, height } = f.getBoundingClientRect();
+          // T4: the file badges sit outside the chat window, never across its border
+          const win = el.getBoundingClientRect(); const b = document.querySelector('[data-slot="files"]')?.getBoundingClientRect();
+          const overlaps = !!b && b.left < win.right && b.right > win.left && b.top < win.bottom && b.bottom > win.top;
+          return { width, height, overlaps };
         }, slot);
         if (!r || !Number.isInteger(r.width) || !Number.isInteger(r.height)) throw new Error(`${img.template}: slot ${slot} missing or not whole pixels (${JSON.stringify(r)})`);
+        if (r.overlaps) throw new Error(`${img.template}: the file badges overlap slot ${slot}`);
+        delete r.overlaps;
         Object.assign(fill, r, { png: path.join(work, `${path.basename(img.file, '.png')}-${slot}.png`) });
       }
     }
@@ -137,19 +140,25 @@ async function offline(page, blocked) {
       await page.addInitScript(() => { try { localStorage.clear(); } catch {} });
       await page.goto(fileUrl(path.join(work, 'site', 'chat.html')));
       await page.waitForTimeout(600);
+      // the viewer's fixed "Search & view" pill would float over the picture: hide it
+      await page.addStyleTag({ content: '.cx-dock { display: none !important; }' });
+      const pill = page.locator('.cx-dock .cx-pill');
+      if (!(await pill.count()) || await pill.first().isVisible()) throw new Error('chat.html: the "Search & view" pill (.cx-dock .cx-pill) is missing or still visible');
       await page.locator('input.d-slider').first().fill('80');
-      // The badges cover a strip at the bottom: scroll so the first line of text after the card
-      // (the chart's heading) ends just above it, and nothing but the chart's empty top is under it.
-      const scrolled = await page.evaluate((covered) => {
+      // Scroll so the first line of text after the card (the chart's heading) ends just above the
+      // bottom edge, with only the chart's empty top under it.
+      const scrolled = await page.evaluate((margin) => {
         const slider = document.querySelector('input.d-slider');
         slider.blur();
         let card = slider; while (card.parentElement && !(parseFloat(getComputedStyle(card).borderTopWidth) > 0 && parseFloat(getComputedStyle(card).borderRadius) > 0)) card = card.parentElement;
         const below = card.getBoundingClientRect().bottom;
         const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); const range = document.createRange(); let next = null;
         while (!next && w.nextNode()) { if (!w.currentNode.textContent.trim()) continue; range.selectNodeContents(w.currentNode); const r = range.getBoundingClientRect(); if (r.height && r.top > below) next = r; }
-        scrollTo(0, Math.max(0, Math.ceil(next.bottom + scrollY - (innerHeight - covered - 6))));
+        // at least past the chat's header, so its bottom border doesn't double the window's title bar line
+        const head = document.querySelector('.chat-head')?.getBoundingClientRect().bottom ?? 0;
+        scrollTo(0, Math.max(0, Math.ceil(head + scrollY), Math.ceil(next.bottom + scrollY - (innerHeight - margin))));
         return scrollY;
-      }, fill.covered);
+      }, 20);
       console.log(`chat.html scrolled by ${scrolled}px`);
       await page.waitForTimeout(300);
       await page.screenshot({ path: fill.png });

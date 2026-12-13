@@ -155,7 +155,8 @@ exporting this way is a grey area. Decide for yourself whether to use it.
 
 ## Privacy
 
-Everything happens on your computer. Full details: [docs/PRIVACY.md](docs/PRIVACY.md).
+Everything happens on your computer. Full details: the [privacy policy](https://tazzat-hub.github.io/chatgpt-export/privacy.html)
+(the same text as [docs/PRIVACY.md](docs/PRIVACY.md)).
 
 - **No servers.** The extension has no backend. It only talks to chatgpt.com and OpenAI's file servers,
   and only to download: the chat (with your existing login) and its files and images. It uploads
@@ -168,7 +169,7 @@ Everything happens on your computer. Full details: [docs/PRIVACY.md](docs/PRIVAC
 - **Offline export.** `chat.html` contacts nothing by itself; only links you click and HTML apps
   GPT wrote that load web content use the network.
 - **Isolated model code.** Code that GPT wrote runs only in an isolated extension page (no cookies,
-  no extension access) and, in the export, in sandboxed frames.
+  no extension access, no network) and, in the export, in sandboxed frames.
 
 ## Develop
 

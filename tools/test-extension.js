@@ -123,6 +123,23 @@ function compare(aDir, bDir) {
   try {
     check(await sw.evaluate(async () => (await chrome.sidePanel.getPanelBehavior()).openPanelOnActionClick), 'toolbar button opens the side panel');
     if (mode === 'offline') {
+      // the sandbox's CSP (manifest content_security_policy.sandbox): model code may be evaluated,
+      // but nothing can be fetched or loaded
+      const sb = await ctx.newPage();
+      await sb.goto(`chrome-extension://${id}/sandbox.html`);
+      const csp = await sb.evaluate(async () => {
+        const blocked = async (f) => { try { await f(); return false; } catch { return true; } };
+        return {
+          evaluates: (() => { try { return new Function('a', 'return a * 2')(21) === 42; } catch { return false; } })(),
+          core: typeof window.EXPORT_ASSETS === 'object',
+          fetchHttps: await blocked(() => fetch('https://chatgpt.com/')),
+          fetchData: await blocked(() => fetch('data:text/plain,x')),
+          image: await new Promise((res) => { const i = new Image(); i.onload = () => res(false); i.onerror = () => res(true); i.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'; }),
+        };
+      });
+      await sb.close();
+      check(csp.evaluates && csp.core, `sandbox: scripts load and code can be evaluated ${JSON.stringify(csp)}`);
+      check(csp.fetchHttps && csp.fetchData && csp.image, 'sandbox: CSP blocks fetch and images');
       const raw = JSON.parse(fs.readFileSync(args[0], 'utf8'));
       const { execFileSync } = require('child_process');
       const nodeOut = path.join(work, 'node'); fs.rmSync(nodeOut, { recursive: true, force: true });

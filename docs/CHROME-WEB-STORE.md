@@ -30,7 +30,7 @@ from the real side panel and the demo chat. [Store image requirements](https://d
 
 | Dashboard field | File | Size | Shows |
 | --- | --- | --- | --- |
-| Store icon | `extension/icons/128.png` | 128×128 | The toolbar icon. |
+| Store icon | `extension/icons/128.png` | 128×128 | The toolbar icon: the indigo archive box, 96×96 with the Store's 16 px transparent margin. |
 | Screenshot 1 | `docs/store/screenshot-1.png` | 1280×800 | Hero: what an export holds, next to the panel's chat picker. |
 | Screenshot 2 | `docs/store/screenshot-2.png` | 1280×800 | The side panel docked in a browser window, preparing an export. |
 | Screenshot 3 | `docs/store/screenshot-3.png` | 1280×800 | What's in every export: `chat.html`, `chat.md`, files; the panel's overview. |
@@ -42,10 +42,8 @@ from the real side panel and the demo chat. [Store image requirements](https://d
 The browser window in screenshot 2 is a neutral skeleton, not a picture of chatgpt.com. All chat
 content is invented (`test/fixtures/demo.json`).
 
-Open point for the owner: the store icon (`extension/icons/128.png`, `tools/make-icons.js`) is
-green `#10a37f`, close to ChatGPT's own brand color, while the panel and the store images use the
-indigo archive mark. Consider an indigo icon before submitting, so the listing can't be mistaken
-for an OpenAI product.
+The icon (`tools/make-icons.js`, `npm run icons`) is the panel's archive box in indigo `#5E6AD2`,
+like the store images, so the listing can't be mistaken for an OpenAI product.
 
 ### Detailed description
 
@@ -98,12 +96,17 @@ Content script (`content.js` on `https://chatgpt.com/*`): answers the panel's re
 chat data and file downloads from inside the user's ChatGPT tab. Same justification as the
 chatgpt.com host permission.
 
-**Remote code** Select **No, I am not using remote code.** All JavaScript the extension runs is in
-the package. Note for the review: chats can contain interactive UI code that ChatGPT wrote. To
-outline it for chat.md and draw its SVG, the export core evaluates that code as data inside the
-manifest sandbox page (`sandbox.html`: own origin, no extension APIs, no cookies), never in the
-panel or the content script. No code is downloaded from a server the extension controls. If the
-reviewer treats this as remote code, the answer and this explanation need the owner's decision.
+**Remote code** Select **Yes, I am using remote code.** (Owner's decision, policy checked
+2026-12-13: Chrome's MV3 rules exempt code run in contexts isolated from extension APIs, such as
+sandboxed pages, but list `eval()` of a string from a remote source as remote code, so the
+extension declares it.) Justification (477 of 1000 characters):
+
+> Only inside sandbox.html, a page declared in the manifest's "sandbox" key (unique origin, no extension APIs, no access to cookies or storage, and a Content Security Policy that blocks all network requests), the extension evaluates the interactive UI code that ChatGPT generated in the user's own conversation, solely to render it into the export (chat.html, chat.md). No code is downloaded from a developer-controlled server; all of the extension's own logic is in the package.
+
+Background: to outline that code for chat.md and draw its SVG, the export core runs it with
+`new Function` in `sandbox.html`, never in the panel or the content script. The manifest's
+`content_security_policy.sandbox` allows only the packaged scripts plus eval, and blocks fetch,
+images, frames and forms (`npm test` checks both).
 
 **Data types to disclose**
 
@@ -123,11 +126,10 @@ no use for creditworthiness or lending): all true for this extension, see [PRIVA
 [Chrome privacy form](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy) ·
 [Chrome user data FAQ](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq)
 
-**Privacy policy URL** Planned: `https://tazzat-hub.github.io/chatgpt-export/privacy.html`,
-generated from [PRIVACY.md](PRIVACY.md) by the Pages workflow. **That page does not exist yet**:
-the Pages site is only the demo chat. Until it exists, use the public repository's
-`https://github.com/tazzat-hub/chatgpt-export/blob/main/docs/PRIVACY.md` (works once the
-repository is public).
+**Privacy policy URL** `https://tazzat-hub.github.io/chatgpt-export/privacy.html`, rendered from
+[PRIVACY.md](PRIVACY.md) by `tools/privacy-page.js` into the Pages site (`npm test` checks that it
+holds every line of PRIVACY.md). It is live after the Pages workflow has deployed a `main` that
+contains it; open it before submitting.
 
 ## Reviewer instructions
 
@@ -150,12 +152,17 @@ The extension needs a ChatGPT account for the main flow. Step 5 works without on
 Things the reviewer may ask about, answered in [PRIVACY.md](PRIVACY.md): the requests go only to
 the hosts above; downloads of generated files send the header `x-openai-web-frontend:
 codex_webview`, the same fixed value ChatGPT's own page sends, holding nothing about the user.
+Remote code: only inside the sandbox page `sandbox.html` (unique origin, no extension APIs, no
+cookies or storage, no network), the extension evaluates the interactive UI code ChatGPT generated
+in the user's own chat, solely to render it into the export. The demo chat of step 5 has such a
+budget card. No code comes from a developer-controlled server; all extension logic is in the
+package.
 
 ## Open before submitting
 
 - The owner's decision to publish on the Store at all (RELEASING.md, "Later"), and on OpenAI's
   Terms of Use point in the README.
-- The privacy policy page on Pages (above), and the demo site deployed (reviewer step 5).
-- The store icon color (above).
+- The demo site and its privacy policy page deployed by the Pages workflow (reviewer step 5, the
+  privacy policy URL above).
 - Distribution: **Public**. After approval, install from the listing in a fresh Chrome profile and
   repeat the reviewer steps.

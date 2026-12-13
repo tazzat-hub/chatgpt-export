@@ -56,8 +56,11 @@ of the chat sit next to it. It contacts nothing by itself. It reaches the networ
 | `scripting` | Adds the reader to ChatGPT tabs that were open before the extension was installed. |
 | chatgpt.com, `images.openai.com`, `*.oaiusercontent.com` | Reads the chat and downloads its files, as listed above. |
 
-Code that GPT wrote runs only in an isolated extension page (no cookies, no extension access) and,
-in `chat.html`, in sandboxed frames.
+Code that GPT wrote runs only in an isolated extension page (no cookies, no extension access, no
+network) and, in `chat.html`, in sandboxed frames. For the Chrome Web Store this counts as remote
+code: inside the sandbox page `sandbox.html` the extension evaluates the interactive UI code
+ChatGPT generated in your own chat, only to render it into the export; no code is downloaded from
+a server of ours, and all of the extension's own logic is in its package.
 
 ## Changes
 
