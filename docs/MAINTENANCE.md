@@ -45,6 +45,15 @@ gets a code (`logged-out`, `challenge`, `http`, `gone`, `network`) that
 changes an endpoint, update both, and the matching scenario in the `errors` test
 (`tools/test-extension.js`).
 
+Generated files (`sandbox:` links) are fetched with `GET …/interpreter/download?download_intent=false&message_id=…&sandbox_path=…`,
+then the `download_url` it returns. ChatGPT answers the lookup with 404 "File not available" unless the
+request carries `x-openai-web-frontend: codex_webview` (the value its own page sends; checked live
+2026-12-13, other `x-openai-*` headers made no difference). The file itself can still be refused
+later (404) once ChatGPT no longer keeps it. A failure reports its step (`lookup` or `file`) and HTTP
+status in `manifest.json`; `test/check-download.js` covers both. If generated files fail again, compare
+the headers of a click in ChatGPT's Network tab with `FRONTEND` in `extension/content.js` (names and
+status only: never copy tokens).
+
 ## Dependencies
 
 | Package | Used for | Notes |

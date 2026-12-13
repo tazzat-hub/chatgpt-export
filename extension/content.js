@@ -7,12 +7,12 @@
 //   { type: 'chunk', token, start, end }       → { ok, b64 }
 //   { type: 'release', token }                 → { ok }
 // Failures reply { ok: false, error, code, status }; code is one of: logged-out, challenge, http,
-// gone, network. Files are handed over in chunks so large uploads stay under the message size limit.
+// gone, network (plus step: 'lookup' | 'file' for generated files). Files are handed over in chunks so large uploads stay under the message size limit.
 (() => {
   if (globalThis.__gptExportContent) return;
   globalThis.__gptExportContent = true;
 
-  const fail = (code, message, status) => Object.assign(new Error(message), { code, status });
+  const fail = (code, message, status, step) => Object.assign(new Error(message), { code, status, step });
   const get = async (url, opts) => {
     try { return await fetch(url, { credentials: 'include', ...opts }); } catch (e) { throw fail('network', `network error (${e.message})`); }
   };
@@ -28,11 +28,11 @@
     return s.accessToken;
   })().catch((e) => { tokenPromise = null; throw e; }));
 
-  const api = async (path) => {
-    const r = await get(path, { headers: { Authorization: `Bearer ${await accessToken()}` } });
+  const api = async (path, extra, step) => {
+    const r = await get(path, { headers: { Authorization: `Bearer ${await accessToken()}`, ...extra } });
     if (r.status === 401) tokenPromise = null; // session expired: get a fresh token next time
     const j = await json(r);
-    if (!r.ok) throw fail(r.status === 404 || r.status === 410 ? 'gone' : 'http', `${j.detail?.message || (typeof j.detail === 'string' ? j.detail : '') || j.error_code || 'request failed'} (HTTP ${r.status})`, r.status);
+    if (!r.ok) throw fail(r.status === 404 || r.status === 410 ? 'gone' : 'http', `${j.detail?.message || (typeof j.detail === 'string' ? j.detail : '') || j.error_code || 'request failed'} (HTTP ${r.status})`, r.status, step);
     return j;
   };
 
@@ -44,18 +44,27 @@
     return btoa(s);
   };
 
+  // ChatGPT hands out generated (sandbox) files only to requests that name the web frontend the way its
+  // own page does; without this header the lookup answers 404 "File not available" (checked live, 2026-12).
+  const FRONTEND = { 'x-openai-web-frontend': 'codex_webview' };
+
   async function download(cid, it) {
     const conversation = `/backend-api/conversation/${encodeURIComponent(cid)}`;
     const path = it.kind === 'file'
       ? `/backend-api/files/download/${encodeURIComponent(it.fileId)}?conversation_id=${encodeURIComponent(cid)}&inline=false`
       : `${conversation}/interpreter/download?download_intent=false&message_id=${encodeURIComponent(it.messageId)}&sandbox_path=${encodeURIComponent(it.sandboxPath)}`;
-    const j = await api(path);
-    if (!j.download_url) throw fail('gone', j.error_code || j.status || 'ChatGPT has no download for this file (deleted or expired)');
+    // Generated files: with the frontend header first; without it as a fallback (older kinds of generated files).
+    let extra = it.kind === 'sandbox' ? FRONTEND : undefined, j, first;
+    for (const attempt of it.kind === 'sandbox' ? [FRONTEND, undefined] : [undefined]) {
+      try { j = await api(path, attempt, 'lookup'); extra = attempt; break; } catch (e) { first ||= e; if (e.code !== 'gone') throw e; }
+    }
+    if (!j) throw first;
+    if (!j.download_url) throw fail('gone', j.error_code || j.status || 'ChatGPT has no download for this file (deleted or expired)', undefined, 'lookup');
     const url = new URL(j.download_url, location.origin);
     // Live executor files are served by ChatGPT itself. Signed storage URLs need no bearer token.
     const executor = url.origin === location.origin && url.pathname === `${conversation}/executor/file`;
-    const r = await get(url.href, executor ? { headers: { Authorization: `Bearer ${await accessToken()}` } } : undefined);
-    if (!r.ok) throw fail(r.status === 404 || r.status === 410 ? 'gone' : 'http', `download failed (HTTP ${r.status})`, r.status);
+    const r = await get(url.href, executor ? { headers: { Authorization: `Bearer ${await accessToken()}`, ...extra } } : undefined);
+    if (!r.ok) throw fail(r.status === 404 || r.status === 410 ? 'gone' : 'http', `download failed (HTTP ${r.status})`, r.status, 'file');
     const blob = await r.blob();
     const token = nextToken++;
     blobs.set(token, blob);
@@ -91,7 +100,7 @@
   chrome.runtime.onMessage.addListener((m, sender, reply) => {
     const h = m?.gptExport && handlers[m.type];
     if (!h) return false;
-    h(m).then((r) => reply({ ok: true, ...r }), (e) => reply({ ok: false, error: String(e?.message || e), code: e?.code || 'error', status: e?.status }));
+    h(m).then((r) => reply({ ok: true, ...r }), (e) => reply({ ok: false, error: String(e?.message || e), code: e?.code || 'error', status: e?.status, step: e?.step }));
     return true; // async reply
   });
 })();
