@@ -96,7 +96,8 @@ function explain(e) {
 }
 function fileReason(e, kind) {
   if (e.code === 'gone' || e.status === 404 || e.status === 410) {
-    return kind === 'sandbox' ? 'ChatGPT did not provide a download for this link' : 'no longer available in ChatGPT (deleted or expired)';
+    // Generated files: say which step failed, so a report shows whether the lookup or the file itself was refused.
+    return kind === 'sandbox' ? `ChatGPT says this file is not available (it may have expired), HTTP ${e.status || 404} at the ${e.step === 'lookup' ? 'lookup' : 'download'} step` : 'no longer available in ChatGPT (deleted or expired)';
   }
   if (e.status === 403) return 'access denied';
   if (e.status === 429) return 'ChatGPT limited the requests; try again later';
@@ -190,7 +191,7 @@ async function tabMsg(tabId, msg) {
   let r;
   try { r = await chrome.tabs.sendMessage(tabId, { gptExport: true, ...msg }); } catch (e) { throw err('no-tab', e.message); }
   if (!r) throw err('no-tab', 'no reply from the ChatGPT tab');
-  if (!r.ok) throw err(r.code, r.error, { status: r.status });
+  if (!r.ok) throw err(r.code, r.error, { status: r.status, step: r.step });
   return r;
 }
 // While the panel is open it holds a port to each tab it uses. When the panel closes (or the
