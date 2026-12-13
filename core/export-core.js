@@ -173,7 +173,8 @@ function exportConversation(id, body, env) {
     ...(m.metadata?.aggregate_result?.messages || []).filter((x) => x.message_type === 'image' && x.image_url).map((x) => ({ pointer: x.image_url, width: x.width, height: x.height })),
   ];
   const pointerId = (ptr) => { const f = /(file[_-][\w-]+)/.exec(ptr); return f && !ptr.includes('#') ? f[1] : ptr.replace(/^\w+:\/\//, ''); };
-  const rewriteSandbox = (text, mid) => text.replace(/sandbox:(\/mnt\/data\/[^)\s"'\]]+)/g, (_, p) => planGenerated(decodeURI(p), mid));
+  // ChatGPT has used both /mnt/data and /workspace/scratch for interpreter files.
+  const rewriteSandbox = (text, mid) => text.replace(/sandbox:(\/(?:mnt\/data|workspace\/scratch)\/[^)\s"'\]]+)/g, (_, p) => planGenerated(decodeURI(p), mid));
 
   const chat = { title: body.title, url: `https://chatgpt.com/c/${id}`, created: iso(body.create_time), exported: new Date().toISOString().slice(0, 10), turns: [] };
   let md = [`# ${body.title}`, '', `Source: https://chatgpt.com/c/${id}`, `Created: ${iso(body.create_time)} · Updated: ${iso(body.update_time)}`, '',

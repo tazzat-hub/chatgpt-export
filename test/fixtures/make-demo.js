@@ -138,6 +138,8 @@ console.log('wrote test/fixtures/demo.json');
   p = add(p, dilMsg('<card><text>{missing.value}</text></card>', 'DIL.render(__dil.jsx(()=>__dil.jsx("card",null,__dil.jsx("text",null,missing.value)),null))'));
   ask('Prices and math');
   p = add(p, msg('assistant', text('Tickets cost $5 and $10. Inline \\(a^2+b^2=c^2\\) and $x_i$.\n\n\\[\n\\int_0^1 x\\,dx = \\tfrac12\n\\]')));
+  ask('Download the generated report');
+  p = add(p, msg('assistant', text('[Download report.json](sandbox:/workspace/scratch/demo-report/report.json)')));
   ask('Invalid diagram');
   p = add(p, msg('assistant', text('```mermaid\nflowchart LR\n  A --> \n  ((( not valid\n```')));
   // Images for the chat.html image viewer: an uploaded photo, two generated images (the test leaves
