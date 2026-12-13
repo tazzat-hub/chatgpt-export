@@ -19,8 +19,8 @@ with, and the listing says **Not affiliated with OpenAI**.
   affiliated with OpenAI."
 - **Category** Productivity → Tools. [Store categories](https://developer.chrome.com/docs/webstore/best-practices#choose-your-extensions-category-well)
 - **Language** English.
-- **Website** https://tazzat-hub.github.io/chatgpt-export/ (the live demo; it works once the
-  repository is public and Pages is on, RELEASING.md "Making the repository public").
+- **Website** https://tazzat-hub.github.io/chatgpt-export/ (the landing page with the interactive
+  side panel demo).
 - **Support** https://github.com/tazzat-hub/chatgpt-export/issues (public repository).
 
 ### Images
@@ -147,7 +147,7 @@ The extension needs a ChatGPT account for the main flow. Step 5 works without on
    https://tazzat-hub.github.io/chatgpt-export/conversation.json (part of the live demo). Open the
    panel, click **Export from a file…** (at the bottom, or in the **⋮** menu), pick the file,
    click **Prepare export** and save. Its files are not downloaded in this mode (they live in a
-   ChatGPT account). The live demo of the result is https://tazzat-hub.github.io/chatgpt-export/.
+   ChatGPT account). The result for the demo chat is https://tazzat-hub.github.io/chatgpt-export/chat.html.
 
 Things the reviewer may ask about, answered in [PRIVACY.md](PRIVACY.md): the requests go only to
 the hosts above; downloads of generated files send the header `x-openai-web-frontend:
