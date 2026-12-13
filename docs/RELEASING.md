@@ -110,7 +110,7 @@ Only on the owner's decision. Then, as an admin:
 5. Turn on GitHub Pages from Actions: `gh api -X POST repos/tazzat-hub/chatgpt-export/pages -f build_type=workflow`,
    then run the **Pages** workflow (Actions → Pages → Run workflow). The README's live demo
    link (`https://tazzat-hub.github.io/chatgpt-export/`) works from then on.
-6. Check: `gh api repos/tazzat-hub/chatgpt-export/rulesets` lists five rulesets.
+6. Check: `gh api repos/tazzat-hub/chatgpt-export/rulesets` lists six rulesets.
 
 ## Later (not set up)
 

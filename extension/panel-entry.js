@@ -148,7 +148,7 @@ function problemsList() {
   ];
 }
 function errorDetails() {
-  const lines = [`ChatGPT Export ${VERSION}`, navigator.userAgent, `source: ${sel?.body ? 'file' : 'ChatGPT tab'}`, ''];
+  const lines = [`Chat Archive ${VERSION}`, navigator.userAgent, `source: ${sel?.body ? 'file' : 'ChatGPT tab'}`, ''];
   if (screen === 's-error' && lastError) lines.push(`Error: ${lastError.title}`, `${lastError.e.code || ''} ${lastError.e.status || ''} ${lastError.e.message}`.trim(), '');
   const steps = stepEls.filter((li) => li.className).map((li) => `${li.className}: ${li.textContent}`);
   if (steps.length) lines.push(...steps, '');

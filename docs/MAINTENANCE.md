@@ -109,13 +109,17 @@ CI artifacts (the zip of each run) expire after 30 days; releases are permanent.
 - The repository is **private** in `tazzat-hub`, licensed under **Apache-2.0**. Its history was
   rewritten so that every commit carries a GitHub no-reply address. The earlier private repository
   `Tazzat-Lab/chatgpt-export` keeps the original history.
-- **Before making it public:**
-  - **Name.** OpenAI's brand guidelines don't allow "GPT"/"ChatGPT" in product names. The
-    repository keeps the name `chatgpt-export`; the extension's display name and a "Not
-    affiliated with OpenAI" note are still open.
-  - **Risk to note in the README.** OpenAI's Terms of Use forbid "automatically or programmatically
-    extracting data or Output". Exporting your own chats this way is a grey area.
+- **Settled:**
+  - **Name.** OpenAI's brand guidelines don't allow "GPT"/"ChatGPT" in a product name, so the
+    extension is called **Chat Archive** (manifest `name` and `short_name`, side panel, README,
+    release title). "ChatGPT" appears only to say which site it works with. The repository,
+    `package.json` name, CLI and release zip (`chatgpt-export-<version>.zip`) keep the old name:
+    the CI and release workflows depend on the zip name.
+  - **Not affiliated with OpenAI.** Stated in the README, PRIVACY.md and the manifest description.
+  - **Terms of Use.** OpenAI's Terms of Use forbid "automatically or programmatically extracting
+    data or Output". The README ("OpenAI's Terms of Use") says exporting your own chats this way
+    is a grey area and leaves the decision to users.
   - **Generated-file header.** Downloading generated files sends `x-openai-web-frontend:
-    codex_webview` (see "Fetching and login"), a value ChatGPT's own page sends. Say so in
-    PRIVACY.md and the README.
+    codex_webview` (see "Fetching and login"), the value ChatGPT's own page sends. PRIVACY.md and
+    the README's "Privacy" section say so.
 - **Chrome Web Store:** not planned yet (RELEASING.md, "Later").

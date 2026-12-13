@@ -1,7 +1,7 @@
 # Agent instructions
 
-Chrome extension (MV3) that exports a ChatGPT chat to a folder: `chat.html` for people, `chat.md`
-for coding agents. Read these before changing anything:
+Chat Archive, a Chrome extension (MV3) that exports a ChatGPT chat to a folder: `chat.html` for
+people, `chat.md` for coding agents. Read these before changing anything:
 
 - [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md): setup, commands, where things live, tests, rules.
 - [docs/how-it-works.md](docs/how-it-works.md): ChatGPT's data format, export folder, design.
@@ -23,6 +23,9 @@ for coding agents. Read these before changing anything:
   analytics, telemetry, error reporting or other servers; no new host permissions. A change that
   would break this needs the owner's decision and an update of
   [docs/PRIVACY.md](docs/PRIVACY.md), the README and the panel note.
+- **The product name is "Chat Archive".** OpenAI's brand rules don't allow "ChatGPT" or "GPT" in
+  it; use "ChatGPT" only to describe the site ("works with ChatGPT"). The repository, package,
+  CLI and `chatgpt-export-<version>.zip` keep their old name (workflows depend on the zip name).
 - **GitHub Actions are pinned to full commit SHAs** (project rule).
 - **Don't create `v*` tags** (ruleset: admins only). Releases are drafted by CI, then an admin
   publishes them.
