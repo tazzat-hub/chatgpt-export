@@ -94,8 +94,10 @@ function explain(e) {
   if (s >= 500) return [`ChatGPT had a server problem (HTTP ${s})`, 'Try again in a few minutes.'];
   return ['Export failed', `${e.message}. Use Copy error details if you want to report it.`];
 }
-function fileReason(e) {
-  if (e.code === 'gone' || e.status === 404 || e.status === 410) return 'no longer available in ChatGPT (deleted or expired)';
+function fileReason(e, kind) {
+  if (e.code === 'gone' || e.status === 404 || e.status === 410) {
+    return kind === 'sandbox' ? 'ChatGPT did not provide a download for this link' : 'no longer available in ChatGPT (deleted or expired)';
+  }
   if (e.status === 403) return 'access denied';
   if (e.status === 429) return 'ChatGPT limited the requests; try again later';
   if (e.code === 'network') return 'network error';
@@ -433,9 +435,10 @@ async function downloadAll(items, my) {
       } catch (e) {
         if (my !== run) return;
         failed++;
-        state.downloads[it.key] = { status: 'failed', error: fileReason(e) };
+        const reason = fileReason(e, it.kind);
+        state.downloads[it.key] = { status: 'failed', error: reason };
         log(`FAIL ${it.path}: ${e.code || ''} ${e.status || ''} ${e.message}`);
-        note('fail', `Not downloaded: ${fileReason(e)}`, it.path);
+        note('fail', `Not downloaded: ${reason}`, it.path);
         if (e.code === 'no-tab') queue.length = 0; // no point continuing without the tab
       }
       done++;

@@ -652,10 +652,64 @@
       "recipient": "all"
      },
      "parent": "msg-020",
+     "children": [
+      "msg-022"
+     ]
+    },
+    "msg-022": {
+     "id": "msg-022",
+     "message": {
+      "id": "msg-022",
+      "author": {
+       "role": "user",
+       "name": null,
+       "metadata": {}
+      },
+      "create_time": 1765000660,
+      "content": {
+       "content_type": "text",
+       "parts": [
+        "Download the updated report"
+       ]
+      },
+      "status": "finished_successfully",
+      "end_turn": null,
+      "weight": 1,
+      "metadata": {},
+      "recipient": "all"
+     },
+     "parent": "msg-021",
+     "children": [
+      "msg-023"
+     ]
+    },
+    "msg-023": {
+     "id": "msg-023",
+     "message": {
+      "id": "msg-023",
+      "author": {
+       "role": "assistant",
+       "name": null,
+       "metadata": {}
+      },
+      "create_time": 1765000690,
+      "content": {
+       "content_type": "text",
+       "parts": [
+        "[Download updated report](sandbox:/workspace/scratch/demo-report/report.json)"
+       ]
+      },
+      "status": "finished_successfully",
+      "end_turn": null,
+      "weight": 1,
+      "metadata": {},
+      "recipient": "all"
+     },
+     "parent": "msg-022",
      "children": []
     }
    },
-   "current_node": "msg-021",
+   "current_node": "msg-023",
    "conversation_id": "00000000-edge-4000-8000-000000000002"
   }
  }

@@ -152,6 +152,8 @@ console.log('wrote test/fixtures/demo.json');
   p = add(p, msg('assistant', text('open the tram timetable page'), { recipient: 'browser' }));
   p = add(p, msg('tool', { content_type: 'multimodal_text', parts: [{ content_type: 'image_asset_pointer', asset_pointer: 'file-service://file-edge-shot', width: 64, height: 48, size_bytes: 70 }] }, { name: 'browser' }));
   p = add(p, msg('assistant', text('Here is the route as a drawing:\n\n![Hand-drawn route](md-route.png)\n\nThe zebra crossing is near the tram stop.')));
+  ask('Download the updated report');
+  p = add(p, msg('assistant', text('[Download updated report](sandbox:/workspace/scratch/demo-report/report.json)')));
   const ebody = { title: 'Edge cases (test)', create_time: T0, update_time: T0, mapping: nodes, current_node: p, conversation_id: EID };
   fs.writeFileSync(path.join(__dirname, 'edge.json'), JSON.stringify({ [EID]: { status: 200, body: ebody } }, null, 1));
   console.log('wrote test/fixtures/edge.json');

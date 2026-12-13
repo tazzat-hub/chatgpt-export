@@ -45,12 +45,16 @@
   };
 
   async function download(cid, it) {
+    const conversation = `/backend-api/conversation/${encodeURIComponent(cid)}`;
     const path = it.kind === 'file'
       ? `/backend-api/files/download/${encodeURIComponent(it.fileId)}?conversation_id=${encodeURIComponent(cid)}&inline=false`
-      : `/backend-api/conversation/${encodeURIComponent(cid)}/interpreter/download?message_id=${encodeURIComponent(it.messageId)}&sandbox_path=${encodeURIComponent(it.sandboxPath)}`;
+      : `${conversation}/interpreter/download?download_intent=false&message_id=${encodeURIComponent(it.messageId)}&sandbox_path=${encodeURIComponent(it.sandboxPath)}`;
     const j = await api(path);
     if (!j.download_url) throw fail('gone', j.error_code || j.status || 'ChatGPT has no download for this file (deleted or expired)');
-    const r = await get(j.download_url);
+    const url = new URL(j.download_url, location.origin);
+    // Live executor files are served by ChatGPT itself. Signed storage URLs need no bearer token.
+    const executor = url.origin === location.origin && url.pathname === `${conversation}/executor/file`;
+    const r = await get(url.href, executor ? { headers: { Authorization: `Bearer ${await accessToken()}` } } : undefined);
     if (!r.ok) throw fail(r.status === 404 || r.status === 410 ? 'gone' : 'http', `download failed (HTTP ${r.status})`, r.status);
     const blob = await r.blob();
     const token = nextToken++;
