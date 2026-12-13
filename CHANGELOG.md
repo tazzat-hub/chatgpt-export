@@ -9,6 +9,10 @@ and match `package.json`. Release process: [docs/RELEASING.md](docs/RELEASING.md
 - README and PRIVACY.md: Chat Archive is not affiliated with OpenAI; a note on OpenAI's Terms of Use; generated-file downloads send the header `x-openai-web-frontend: codex_webview`, as ChatGPT's own page does.
 - README: new screenshots in light and dark, and a link to a live demo of an exported chat (GitHub Pages, once the repository is public).
 - README: a hero image at the top and a short Screenshots gallery. They are the Chrome Web Store images (`docs/store/`), made from the real side panel and the demo chat by `npm run store-screenshots`; `docs/CHROME-WEB-STORE.md` is the Store listing worksheet.
+- New icon: the indigo archive box of the side panel instead of the green download arrow, so it can't be mistaken for an OpenAI product. The 16 and 32 px sizes are drawn on the pixel grid; the 128 px store icon keeps the Store's transparent margin.
+- Privacy policy page on the live demo site, https://tazzat-hub.github.io/chatgpt-export/privacy.html, rendered from `docs/PRIVACY.md` (`npm test` checks they match). The README links it.
+- The extension's sandbox page (where the export core evaluates the interactive UI code ChatGPT wrote) now has its own Content Security Policy: it runs only the packaged scripts and can't fetch or load anything. PRIVACY.md says that the Chrome Web Store counts this evaluation as remote code.
+- Store screenshot 4: the file badges sit below the chat window instead of across its border, and the viewer's "Search & view" button is hidden.
 - Licensed under the Apache License 2.0. The repository moved to `tazzat-hub/chatgpt-export`.
 
 ## 0.2.3 — 2026-12-13

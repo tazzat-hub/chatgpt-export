@@ -1,7 +1,8 @@
 name: Pages
 
 # The live demo: the export of the invented demo chat (test/fixtures/demo.json) as a static site,
-# built by tools/demo-site.js with the same code as a release. Deployed from main only, so the demo
+# built by tools/demo-site.js with the same code as a release, plus privacy.html (the privacy policy
+# the Chrome Web Store links to, from docs/PRIVACY.md). Deployed from main only, so the demo
 # matches the latest release. The free plan serves Pages only for public repositories, so both jobs
 # are skipped while the repository is private. See docs/RELEASING.md.
 
