@@ -11,7 +11,7 @@ called with the page's bearer token from `/api/auth/session`.
 | Uploads, long pastes | `message.metadata.attachments[]` (`id`, `name`, `mime_type`, `is_big_paste`) |
 | Images in messages, generated images, Python charts | `image_asset_pointer` parts / `aggregate_result.messages[].image_url` (`sediment://file_…`) |
 | File downloads | `GET /backend-api/files/download/<file_id>?conversation_id=…` → signed `download_url` |
-| Files GPT generated | `sandbox:/mnt/data/…` links → `GET /backend-api/conversation/<cid>/interpreter/download?message_id=…&sandbox_path=…` |
+| Files GPT generated | `sandbox:/mnt/data/…` and `sandbox:/workspace/scratch/…` links → `GET /backend-api/conversation/<cid>/interpreter/download?download_intent=false&message_id=…&sandbox_path=…`. This can return a same-origin executor file URL or a signed storage URL. |
 | Python interactive table/chart | `metadata.ada_visualizations[]` (`file_id` of a CSV / JSON chart spec) |
 | Generative UI ("DIL") | Markup in the message text, compiled in `metadata.model_dil_v2` (`code`, `constants`, `appData`, `requiredComponents`) |
 | Server components | `appData.opGenui.componentResults`: Link, Cite, FileCite, AsyncImage(Group), Entity, StockChart, DisplayAutomation |

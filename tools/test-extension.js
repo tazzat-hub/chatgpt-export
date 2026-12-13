@@ -85,7 +85,8 @@ async function mockPage(ctx, cid, body, plan) {
         if (plan.slow) await new Promise((r) => setTimeout(r, 1500));
         if (plan.rateLimitFirst && downloads === 1) return { ok: false, code: 'http', status: 429, error: 'Too many requests (HTTP 429)' };
         if (plan.goneUntilRetry && !window.__mockFixed) return { ok: false, code: 'gone', status: 404, error: 'File not found (HTTP 404)' };
-        const bytes = enc.encode(`Demo file for ${m.item.kind} ${m.item.fileId || m.item.sandboxPath}\n`.repeat(20)); const t = next++; blobs.set(t, bytes);
+        const handle = m.item.fileId || `${m.item.messageId} ${m.item.sandboxPath}`;
+        const bytes = enc.encode(`Demo file for ${m.item.kind} ${handle}\n`.repeat(20)); const t = next++; blobs.set(t, bytes);
         return { ok: true, token: t, size: bytes.length, mime: 'text/plain' };
       }
       if (m.type === 'chunk') return { ok: true, b64: b64(blobs.get(m.token).slice(m.start, m.end)) };
@@ -189,6 +190,12 @@ function compare(aDir, bDir) {
         const all = [...manifest.files, ...manifest.generated_files]; // web images need the network: not in mock mode
         const missing = all.filter((f) => f.status !== 'downloaded' || !fs.existsSync(path.join(outDir, dir, f.path)));
         check(!missing.length, `${dir}: ${all.length - missing.length}/${all.length} files downloaded`);
+        if (cid.includes('-edge-')) {
+          const reports = manifest.generated_files.filter((f) => f.sandbox_path.endsWith('/report.json'));
+          check(reports.length === 2 && reports[0].sandbox_path === reports[1].sandbox_path && reports[0].path !== reports[1].path &&
+            reports.every((f) => Buffer.from(r.files[`${dir}/${f.path}`] || []).toString('utf8').includes(`sandbox ${f.message_id} ${f.sandbox_path}`)),
+          'generated files with the same sandbox path use their own message IDs and ZIP entries');
+        }
         const md = fs.readFileSync(path.join(outDir, dir, 'chat.md'), 'utf8');
         const broken = [...md.matchAll(/\]\(((?:files|ui|writing|tool-outputs)\/[^)]+)\)/g)].map((m) => decodeURIComponent(m[1])).filter((p) => !fs.existsSync(path.join(outDir, dir, p)));
         check(!broken.length, `${dir}: no broken links in chat.md ${broken.slice(0, 3)}`);

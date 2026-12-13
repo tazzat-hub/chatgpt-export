@@ -157,9 +157,17 @@ function exportConversation(id, body, env) {
     return rec;
   };
   const generated = new Map();
+  const generatedNames = new Set();
   const planGenerated = (sandboxPath, messageId) => {
-    if (!generated.has(sandboxPath)) generated.set(sandboxPath, applyDl({ sandbox_path: sandboxPath, message_id: messageId, path: `files/generated/${safeName(basename(sandboxPath))}`, status: 'pending_download' }, `sandbox:${messageId}:${sandboxPath}`));
-    return generated.get(sandboxPath).path;
+    const key = `sandbox:${messageId}:${sandboxPath}`;
+    if (generated.has(key)) return generated.get(key).path;
+    const name = safeName(basename(sandboxPath));
+    let filename = name;
+    for (let i = 2; generatedNames.has(filename.toLowerCase()); i++) filename = `${i}-${name}`;
+    generatedNames.add(filename.toLowerCase());
+    const record = applyDl({ sandbox_path: sandboxPath, message_id: messageId, path: `files/generated/${filename}`, status: 'pending_download' }, key);
+    generated.set(key, record);
+    return record.path;
   };
   // Images ChatGPT found on the web (AsyncImage): content_url → files/web/<answer>-<n>.jpg
   const webImages = new Map();
