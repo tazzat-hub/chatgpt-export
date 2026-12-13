@@ -1,5 +1,7 @@
 # Chat Archive
 
+<img alt="Chat Archive: every ChatGPT chat, saved as a folder. The side panel lists the chat in this tab and recent chats" src="docs/store/screenshot-1.png">
+
 **Chat Archive** is a Chrome extension that works with ChatGPT: it saves a ChatGPT chat to a
 folder, keeping what other exporters lose:
 
@@ -29,6 +31,17 @@ OpenAI; it is named here only to say which site the extension works with.
 **[Try the live demo](https://tazzat-hub.github.io/chatgpt-export/)**: the export of an invented chat, as
 `chat.html` in your browser. Move the slider, switch versions, open **Search & view**. Its
 [chat.md](https://tazzat-hub.github.io/chatgpt-export/chat.md) is there too.
+
+## Screenshots
+
+| Export from the side panel | The result, offline |
+| --- | --- |
+| <img alt="The side panel docked next to a web page, preparing an export" src="docs/store/screenshot-2.png"> | <img alt="The exported chat.html in dark, with an interactive budget card" src="docs/store/screenshot-4.png"> |
+
+<img alt="Three side panel states: ready, waiting to retry a rate-limited download, and not logged in" src="docs/store/screenshot-5.png">
+
+These images are made from the real side panel and the demo chat with `npm run store-screenshots`
+(see [docs/RELEASING.md](docs/RELEASING.md), "Store and README images").
 
 ## Install
 
@@ -165,6 +178,7 @@ npm test              # everything CI runs: fixtures, CLI export, viewer checks,
 npm run build         # → dist/extension (Load unpacked); npm run build:zip also writes the release zip
 npm run export -- <outDir> <raw.json>   # CLI export of a saved payload: { "<id>": { "body": … } }
 npm run screenshots   # regenerate docs/screenshots from the demo chat
+npm run store-screenshots   # regenerate docs/store: Chrome Web Store and README images
 ```
 
 The tests use invented chats (`test/fixtures`), never real ones.

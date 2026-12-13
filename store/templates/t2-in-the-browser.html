@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>T2 In the browser · Chat Archive store screenshot 2 (1280×800)</title>
+<link rel="stylesheet" href="store.css">
+</head>
+<body>
+<main class="frame frame-screenshot">
+  <header class="centered" style="top:32px; padding:0 72px; gap:8px">
+    <h1 data-slot="headline" class="headline">Export the chat you're reading, from the side panel.</h1>
+    <p data-slot="subhead" class="subhead">One click. Nothing leaves your computer.</p>
+    <p data-slot="footnote" class="footnote" style="color:var(--g500); padding-top:2px">Works with ChatGPT · Not affiliated with OpenAI</p>
+  </header>
+
+  <!-- a generic browser window, 1136 wide, running off the bottom edge -->
+  <section class="window" style="left:72px; top:184px; width:1136px; height:616px">
+    <div class="tabstrip">
+      <div class="lights"><span class="dot12"></span><span class="dot12"></span><span class="dot12"></span></div>
+      <div class="tab"><span class="dot12"></span><span class="bar" style="width:112px; height:10px"></span></div>
+    </div>
+    <div class="toolbar">
+      <div class="nav"><span class="circle" style="width:24px; height:24px"></span><span class="circle" style="width:24px; height:24px"></span></div>
+      <div class="omnibox"><svg width="13" height="13" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>chatgpt.com/c/…</div>
+      <div class="pinned">
+        <span class="ext-icon"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg></span>
+        <span class="circle" style="width:28px; height:28px; background:var(--g200)"></span>
+      </div>
+    </div>
+    <div class="viewport">
+      <!-- the web page behind the panel stays a neutral skeleton: this is not a picture of chatgpt.com -->
+      <div data-slot="page" class="page">
+        <div class="bubble"><span class="bar" style="width:100%"></span><span class="bar" style="width:75%"></span></div>
+        <div class="answer">
+          <span class="circle" style="width:28px; height:28px; background:var(--g200); flex:none"></span>
+          <div class="lines">
+            <span class="bar" style="width:100%"></span>
+            <span class="bar" style="width:83%"></span>
+            <span class="bar" style="width:67%"></span>
+            <div class="card chart" style="box-shadow:none">
+              <div class="chart-head"><span class="bar" style="width:128px; height:12px"></span><span class="bar" style="width:64px; height:10px; background:var(--g100)"></span></div>
+              <div class="bars"><span style="height:56px"></span><span class="d" style="height:96px"></span><span style="height:64px"></span><span class="d" style="height:80px"></span><span style="height:48px"></span><span style="height:96px"></span></div>
+            </div>
+            <span class="bar" style="width:80%"></span>
+            <span class="bar" style="width:60%"></span>
+          </div>
+        </div>
+      </div>
+      <aside data-slot="panel" class="docked"></aside>
+    </div>
+  </section>
+</main>
+</body>
+</html>

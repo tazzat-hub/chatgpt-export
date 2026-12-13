@@ -9,6 +9,7 @@
     "build:zip": "node tools/build-extension.js --zip",
     "export": "node tools/export.js",
     "screenshots": "node tools/demo-site.js .screens/site && node tools/build-extension.js && node tools/screenshots.js .screens/site docs/screenshots",
+    "store-screenshots": "node tools/store-screenshots.js",
     "icons": "node tools/make-icons.js",
     "demo-site": "node tools/demo-site.js .screens/site"
   },

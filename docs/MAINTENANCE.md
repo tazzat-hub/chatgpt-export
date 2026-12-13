@@ -122,4 +122,6 @@ CI artifacts (the zip of each run) expire after 30 days; releases are permanent.
   - **Generated-file header.** Downloading generated files sends `x-openai-web-frontend:
     codex_webview` (see "Fetching and login"), the value ChatGPT's own page sends. PRIVACY.md and
     the README's "Privacy" section say so.
-- **Chrome Web Store:** not planned yet (RELEASING.md, "Later").
+- **Chrome Web Store:** not planned yet (RELEASING.md, "Later"). The listing worksheet is ready in
+  [CHROME-WEB-STORE.md](CHROME-WEB-STORE.md), with its open points (privacy policy page, icon
+  color, remote-code answer).
