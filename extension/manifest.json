@@ -1,12 +1,12 @@
 {
   "manifest_version": 3,
-  "name": "ChatGPT Export: UI, files and agent Markdown",
-  "short_name": "ChatGPT Export",
+  "name": "Chat Archive: export chats to HTML and Markdown",
+  "short_name": "Chat Archive",
   "version": "0.1.0",
-  "description": "Export a ChatGPT chat to a folder: interactive chat.html that works offline, chat.md for coding agents, uploads and generated files.",
+  "description": "Export a ChatGPT chat to a folder: offline chat.html, chat.md for coding agents, and its files. Not affiliated with OpenAI.",
   "minimum_chrome_version": "116",
   "action": {
-    "default_title": "Open ChatGPT Export"
+    "default_title": "Open Chat Archive"
   },
   "side_panel": {
     "default_path": "panel.html"

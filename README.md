@@ -1,6 +1,7 @@
-# ChatGPT Export
+# Chat Archive
 
-A Chrome extension that saves a ChatGPT chat to a folder, keeping what other exporters lose:
+**Chat Archive** is a Chrome extension that works with ChatGPT: it saves a ChatGPT chat to a
+folder, keeping what other exporters lose:
 
 - **the interactive UI GPT draws in its answers**: cards, forms, sliders, timers, charts, maps, and
   HTML apps it wrote. They keep working offline.
@@ -19,6 +20,9 @@ Each export serves two readers:
 
 **Private by design:** everything runs on your computer. Your chats are sent to no server: no
 backend, no account, no analytics. See [Privacy](#privacy).
+
+**Not affiliated with OpenAI.** Chat Archive is an independent project. ChatGPT is a trademark of
+OpenAI; it is named here only to say which site the extension works with.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/chat-dark.png"><img alt="An exported chat: the question with its attachment, an interactive budget card and a chart" src="docs/screenshots/chat-light.png"></picture>
 
@@ -40,7 +44,7 @@ same way.
 
 ## Use
 
-1. Click the **ChatGPT Export** button in the toolbar. The side panel opens next to the page.
+1. Click the **Chat Archive** button in the toolbar. The side panel opens next to the page.
 2. Pick a chat: the one in the current tab, another open ChatGPT tab, or one of your recent chats
    (search by title). With no ChatGPT tab open, **Open ChatGPT** opens one.
 3. The panel reads the chat and shows what the export will hold: messages, files to download, UI
@@ -129,6 +133,13 @@ Shows (initial state):
 The rest of the answer follows the same way: code blocks, tool calls with their output, chart data
 as tables, and the other versions of edited messages at the end.
 
+## OpenAI's Terms of Use
+
+OpenAI's [Terms of Use](https://openai.com/policies/terms-of-use/) forbid "automatically or
+programmatically extracting data or Output" from its services. Chat Archive reads your own chats
+with your own login, the way the ChatGPT page does, but it is still a program doing it, so
+exporting this way is a grey area. Decide for yourself whether to use it.
+
 ## Privacy
 
 Everything happens on your computer. Full details: [docs/PRIVACY.md](docs/PRIVACY.md).
@@ -136,6 +147,9 @@ Everything happens on your computer. Full details: [docs/PRIVACY.md](docs/PRIVAC
 - **No servers.** The extension has no backend. It only talks to chatgpt.com and OpenAI's file servers,
   and only to download: the chat (with your existing login) and its files and images. It uploads
   nothing, and Chrome blocks it from every other website.
+- **Generated-file header.** To download files GPT generated, its requests carry the header
+  `x-openai-web-frontend: codex_webview`, the same value ChatGPT's own page sends; without it
+  ChatGPT refuses those downloads. It identifies no one and carries no data.
 - **No tracking.** No account, no analytics, no error reporting.
 - **Local only.** Exports are written only to your disk, where you choose.
 - **Offline export.** `chat.html` contacts nothing by itself; only links you click and HTML apps

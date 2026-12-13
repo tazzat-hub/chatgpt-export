@@ -153,7 +153,7 @@ jobs:
             "dist/chatgpt-export-$VERSION.zip" dist/SHA256SUMS.txt \
             --draft \
             --target "$GITHUB_SHA" \
-            --title "ChatGPT Export v$VERSION" \
+            --title "Chat Archive v$VERSION" \
             --notes-file release-notes.md \
             "${pre[@]}")
           echo "::notice::Draft release v$VERSION is ready. An admin publishes it: $url"
