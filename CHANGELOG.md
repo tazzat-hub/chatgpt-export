@@ -5,6 +5,8 @@ and match `package.json`. Release process: [docs/RELEASING.md](docs/RELEASING.md
 
 ## Unreleased
 
+## 0.2.3 — 2026-12-13
+
 - Fix: generated files (`sandbox:` links) are downloaded again. ChatGPT only answers requests that identify its web frontend, which 0.2.0 to 0.2.2 did not do, so every generated file failed.
 - A generated file that ChatGPT no longer has is listed with the failing step and HTTP status instead of a generic message.
 
