@@ -16,6 +16,7 @@ const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
 const { unzipSync } = require('fflate');
+const { fakeChatgptTab } = require('./fake-chatgpt-tab');
 
 const root = path.resolve(__dirname, '..');
 const ext = path.join(root, 'dist', 'extension');
@@ -62,45 +63,13 @@ async function prepareFromOverview(page) {
   await page.click('#prepare');
 }
 
-// Panel page with a fake ChatGPT tab (id 1, showing chat `cid`, active) answering the content-script
-// messages: the payload, a recent-chats list, and for every file a small text naming it.
-// plan: { conv: <error reply>, list: <error reply>, noTab, noChatgptTab, rateLimitFirst, goneUntilRetry, slow }
+// Panel page with a fake ChatGPT tab (id 1, showing chat `cid`, active): tools/fake-chatgpt-tab.js,
+// which the Pages demo uses too. plan: see there.
 async function mockPage(ctx, cid, body, plan) {
   const page = await ctx.newPage();
   await page.setViewportSize(PANEL);
   page.on('pageerror', (e) => mockErrors.push(`panel: ${e.message}`));
-  await page.addInitScript(([cid, body, plan]) => {
-    if (!globalThis.chrome?.tabs) return; // the sandbox frame has no extension APIs
-    const enc = new TextEncoder(); const blobs = new Map(); let next = 1; let downloads = 0;
-    window.__calls = {}; window.__copied = null;
-    navigator.clipboard.writeText = async (t) => { window.__copied = t; };
-    const b64 = (u) => btoa(String.fromCharCode(...u));
-    const tab = { id: 1, windowId: 1, active: true, status: 'complete', url: `https://chatgpt.com/c/${cid}`, title: `${body.title} | ChatGPT` };
-    chrome.tabs.query = async () => (plan.noChatgptTab ? [] : [tab]);
-    chrome.tabs.get = async () => { if (plan.noTab) throw new Error('No tab with id: 1.'); return tab; };
-    chrome.tabs.create = async (o) => { window.__created = o; return { id: 2, ...o }; };
-    chrome.tabs.update = async () => tab;
-    chrome.scripting.executeScript = async () => { throw new Error('Cannot access contents of the page'); };
-    chrome.tabs.sendMessage = async (id, m) => {
-      window.__calls[m.type] = (window.__calls[m.type] || 0) + 1;
-      if (plan.noTab) throw new Error('Could not establish connection. Receiving end does not exist.');
-      if (m.type === 'ping') return { ok: true };
-      if (m.type === 'list') return plan.list || { ok: true, items: [{ id: '00000000-0000-4000-8000-000000000abc', title: 'An older demo chat', update_time: 1764000000 }], total: 1 };
-      if (m.type === 'conversation') return plan.conv || { ok: true, body };
-      if (m.type === 'download') {
-        downloads++;
-        if (plan.slow) await new Promise((r) => setTimeout(r, 1500));
-        if (plan.rateLimitFirst && downloads === 1) return { ok: false, code: 'http', status: 429, error: 'Too many requests (HTTP 429)' };
-        if (plan.goneUntilRetry && !window.__mockFixed) return { ok: false, code: 'gone', status: 404, error: 'File not found (HTTP 404)' };
-        const handle = m.item.fileId || `${m.item.messageId} ${m.item.sandboxPath}`;
-        const bytes = enc.encode(`Demo file for ${m.item.kind} ${handle}\n`.repeat(20)); const t = next++; blobs.set(t, bytes);
-        return { ok: true, token: t, size: bytes.length, mime: 'text/plain' };
-      }
-      if (m.type === 'chunk') return { ok: true, b64: b64(blobs.get(m.token).slice(m.start, m.end)) };
-      if (m.type === 'release') { blobs.delete(m.token); return { ok: true }; }
-      return { ok: false, error: 'unknown ' + m.type };
-    };
-  }, [cid, body, plan]);
+  await page.addInitScript(fakeChatgptTab, [cid, body, plan]);
   return page;
 }
 const mockErrors = [];

@@ -5,6 +5,8 @@ and match `package.json`. Release process: [docs/RELEASING.md](docs/RELEASING.md
 
 ## Unreleased
 
+- New GitHub Pages site: a landing page in Chat Archive's own style (light and dark), with the real side panel running on an invented chat. Pick a scenario (preparing, ready, rate limited, a missing file, signed out, export from a file, privacy) or click through; Prepare export builds the actual export in the browser and Save as .zip downloads it. The demo chat's `chat.html`, `chat.md` and `conversation.json` keep their URLs.
+
 ## 0.3.0 — 2026-12-13
 
 - The extension is now called **Chat Archive** (toolbar button, side panel, Chrome's extension list). OpenAI's brand rules don't allow "ChatGPT" in a product name; it still works with ChatGPT the same way. The release zip keeps its name, `chatgpt-export-<version>.zip`.
