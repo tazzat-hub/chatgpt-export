@@ -5,6 +5,8 @@ and match `package.json`. Release process: [docs/RELEASING.md](docs/RELEASING.md
 
 ## Unreleased
 
+## 0.2.2 — 2026-12-13
+
 - Download live executor files from ChatGPT and keep separate copies when replies reuse a sandbox path.
 
 ## 0.2.1 — 2026-12-13
