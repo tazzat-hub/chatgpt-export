@@ -130,7 +130,7 @@ data and a session that can act as you.
 - Try the combined changes from `stage` before a release: the zip artifact of the latest CI run on
   `stage`, or `npm run build` on a `stage` checkout.
 - A release is a pull request `stage` → `main`, merged with a merge commit. CI fails pull requests
-  into `main` from any other branch. `main` can't be force-pushed or deleted (org rule). Details:
+  into `main` from any other branch. `main` can't be force-pushed or deleted (repository ruleset). Details:
   [RELEASING.md](RELEASING.md).
 - Commit messages use Conventional Commit prefixes: `feat:`, `fix:`, `docs:`, `ci:`, `chore:`.
 - User-visible changes get a line under `## Unreleased` in `CHANGELOG.md`.

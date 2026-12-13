@@ -25,7 +25,7 @@ backend, no account, no analytics. See [Privacy](#privacy).
 ## Install
 
 1. Download `chatgpt-export-<version>.zip` from the latest
-   [release](https://github.com/Tazzat-Lab/chatgpt-export/releases) and unzip it.
+   [release](https://github.com/tazzat-hub/chatgpt-export/releases) and unzip it.
 2. In Chrome, open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and
    pick the unzipped folder.
 3. Pin the extension (puzzle icon → pin) so its button is in the toolbar.
@@ -153,7 +153,7 @@ The tests use invented chats (`test/fixtures`), never real ones.
 | --- | --- |
 | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Setup, commands, where things live, tests, checking real chats, rules, workflow |
 | [docs/how-it-works.md](docs/how-it-works.md) | ChatGPT's data format, export folder, viewer, extension design, code layout |
-| [docs/MAINTENANCE.md](docs/MAINTENANCE.md) | What breaks over time and how to fix it, dependencies, org rules, open decisions |
+| [docs/MAINTENANCE.md](docs/MAINTENANCE.md) | What breaks over time and how to fix it, dependencies, GitHub rules, open decisions |
 | [docs/RELEASING.md](docs/RELEASING.md) | Branches (feature → `stage` → `main`), CI, versioning, the release pipeline (draft on merge, admin publishes) |
 | [docs/PRIVACY.md](docs/PRIVACY.md) | What the extension reads, writes and never sends; permissions |
 | [CHANGELOG.md](CHANGELOG.md) | Changes per version |
@@ -167,3 +167,8 @@ The tests use invented chats (`test/fixtures`), never real ones.
 - Files ChatGPT has deleted (old uploads expire) can't be downloaded. They are listed in
   `manifest.json`.
 - Actions that need ChatGPT, such as a button that sends a message, show a notice instead.
+
+## Licence
+
+[Apache License 2.0](LICENSE). Third-party libraries bundled in the extension keep their own
+licences, listed in `THIRD_PARTY_NOTICES.txt` inside the release zip.

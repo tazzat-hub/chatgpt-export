@@ -23,8 +23,8 @@ for coding agents. Read these before changing anything:
   analytics, telemetry, error reporting or other servers; no new host permissions. A change that
   would break this needs the owner's decision and an update of
   [docs/PRIVACY.md](docs/PRIVACY.md), the README and the panel note.
-- **GitHub Actions are pinned to full commit SHAs** (Tazzat-Lab org rule).
-- **Don't create `v*` tags** (org rule: admins only). Releases are drafted by CI, then an admin
+- **GitHub Actions are pinned to full commit SHAs** (project rule).
+- **Don't create `v*` tags** (ruleset: admins only). Releases are drafted by CI, then an admin
   publishes them.
 
 ## Before you finish
