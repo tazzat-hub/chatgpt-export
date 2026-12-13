@@ -11,7 +11,7 @@ feat/… ──PR (squash)──▶ stage ──PR (merge commit)──▶ main 
 
 - **Feature branches** start from `stage` and open a pull request into `stage`. Squash-merge
   them once CI is green and the maintainer has approved (MAINTENANCE.md, "GitHub rules").
-  Only an admin merges `stage` into `main`.
+  Only an admin merges into `stage` and `main`.
 - **`stage`** collects the next release. Every push to it builds the extension zip as a CI
   artifact, so the combined changes can be tried in Chrome before they reach `main`.
 - **`main`** only receives pull requests from `stage` (CI fails any other pull request into
