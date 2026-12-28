@@ -10,13 +10,13 @@ say which site the extension works with.
 
 | What | From | How |
 | --- | --- | --- |
-| Your chat list and the chat you export | chatgpt.com | In your open ChatGPT tab, with your existing login, the same requests the ChatGPT page makes. |
+| Your chat list and the chat you export | chatgpt.com | In your open ChatGPT tab, with your existing login, the same requests the ChatGPT page makes. For them it reads the session token that ChatGPT gives that page, sends it only to chatgpt.com and never stores it. |
 | Uploads, generated images and files | ChatGPT's file hosts (chatgpt.com, `images.openai.com`, `*.oaiusercontent.com`) | Download links ChatGPT gives for that chat. |
 | Images shown in web-search answers | `images.openai.com`, where ChatGPT serves them | A plain image download without cookies. |
 
-That is the whole list: Chrome lets the extension reach only chatgpt.com and OpenAI's file
-servers (see [Permissions](#permissions)). An image that lives on another website can't be
-downloaded; the export lists it as not downloaded.
+That is the whole list: the extension's own policy makes Chrome refuse every other server (see
+[Permissions](#permissions)). An image that lives on another website isn't asked for; the export
+lists it as not downloaded.
 
 Nothing is uploaded: these requests only download. The extension sends no chat text, file or
 usage data anywhere, and nothing reaches the extension's authors.
@@ -42,11 +42,24 @@ There are no cookies, no sync storage and no copies of your chats in the extensi
 ## The exported chat.html
 
 `chat.html` works offline: its viewer, styles and libraries are inside the file, and the files
-of the chat sit next to it. It contacts nothing by itself. It reaches the network only when:
+of the chat sit next to it. The viewer contacts nothing by itself. The network is used when:
 
 - you click a link in the chat (it opens in a new tab);
-- an HTML app GPT wrote in that chat loads something from the web itself. Such apps run in a
-  sandboxed frame with no access to the page, your files or the extension.
+- the chat shows a picture that lives on the web and wasn't downloaded into the export: your
+  browser loads it from there when you open the file, and that server sees the request;
+- code GPT wrote in that chat contacts the web itself.
+
+The other files can do the same: `chat.md` names such a picture by its web address, and a Markdown
+preview may load it; the files in `ui/` (`.html` and `.svg`) hold GPT's code and pictures as they
+are.
+
+That code runs in two ways. HTML apps run in a sandboxed frame with no access to the page, your
+files or the extension. Interactive elements, such as cards, sliders and forms, run in the page
+itself: they could read the whole chat in the file and send it somewhere. An app is also saved as
+a file of its own, `ui/NNN-app-N.html`; opened directly, it runs without the frame.
+
+**So open only exports of chats you trust.** A chat that somebody sent you can hold code that they
+wrote.
 
 ## Permissions
 
@@ -56,8 +69,9 @@ of the chat sit next to it. It contacts nothing by itself. It reaches the networ
 | `scripting` | Adds the reader to ChatGPT tabs that were open before the extension was installed. |
 | chatgpt.com, `images.openai.com`, `*.oaiusercontent.com` | Reads the chat and downloads its files, as listed above. |
 
-Code that GPT wrote runs only in an isolated extension page (no cookies, no extension access, no
-network) and, in `chat.html`, in sandboxed frames. For the Chrome Web Store this counts as remote
+In the extension, code that GPT wrote runs only in an isolated page: no cookies, no extension
+access, and a policy that blocks fetches, pictures, frames, forms and opening another website. How
+it runs in the exported file is described [above](#the-exported-chathtml). For the Chrome Web Store this counts as remote
 code: inside the sandbox page `sandbox.html` the extension evaluates the interactive UI code
 ChatGPT generated in your own chat, only to render it into the export; no code is downloaded from
 a server of ours, and all of the extension's own logic is in its package.

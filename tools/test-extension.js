@@ -109,6 +109,24 @@ function compare(aDir, bDir) {
       await sb.close();
       check(csp.evaluates && csp.core, `sandbox: scripts load and code can be evaluated ${JSON.stringify(csp)}`);
       check(csp.fetchHttps && csp.fetchData && csp.image, 'sandbox: CSP blocks fetch and images');
+      // the panel's CSP (extension_pages): it asks only the hosts that PRIVACY.md names, and the sandbox
+      // frame can't take chat text to a website by opening one
+      const asked = [];
+      await ctx.route(/^https:/, (r) => { asked.push(new URL(r.request().url()).host); return r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, body: 'x' }); });
+      const pp = await ctx.newPage();
+      await pp.goto(panelUrl);
+      const reached = await pp.evaluate(async (urls) => {
+        const out = {};
+        for (const u of urls) out[new URL(u).host] = await fetch(u, { credentials: 'omit' }).then(() => true, () => false);
+        return out;
+      }, ['https://images.openai.com/a.png', 'https://files.oaiusercontent.com/a.png', 'https://pictures.example/a.png']);
+      check(reached['images.openai.com'] && reached['files.oaiusercontent.com'] && !reached['pictures.example'] && !asked.includes('pictures.example'), `panel: only ChatGPT's file hosts can be asked ${JSON.stringify(reached)}`);
+      const frame = pp.frames().find((f) => f.url().endsWith('/sandbox.html'));
+      await frame.evaluate(() => { setTimeout(() => { location.href = 'https://away.example/?text=chat'; }, 0); }).catch(() => {});
+      await pp.waitForTimeout(1000);
+      check(!asked.includes('away.example'), "panel: the sandbox frame can't open a website");
+      await pp.close();
+      await ctx.unroute(/^https:/);
       const raw = JSON.parse(fs.readFileSync(args[0], 'utf8'));
       const { execFileSync } = require('child_process');
       const nodeOut = path.join(work, 'node'); fs.rmSync(nodeOut, { recursive: true, force: true });

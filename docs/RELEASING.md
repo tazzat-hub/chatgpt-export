@@ -12,8 +12,8 @@ feat/… ──PR (squash)──▶ stage ──PR (merge commit)──▶ main 
 - **Feature branches** start from `stage` and open a pull request into `stage`. Squash-merge
   them once CI is green and the maintainer has approved (MAINTENANCE.md, "GitHub rules").
   Only an admin merges into `stage` and `main`.
-- **`stage`** collects the next release. Every push to it builds the extension zip as a CI
-  artifact, so the combined changes can be tried in Chrome before they reach `main`.
+- **`stage`** collects the next release. The pull request `stage` → `main` builds the extension
+  zip as a CI artifact, so the combined changes can be tried in Chrome before they reach `main`.
 - **`main`** only receives pull requests from `stage` (CI fails any other pull request into
   `main`). Merge them with **Create a merge commit**, not squash: a squash would leave `stage`
   with commits `main` doesn't have, and the next `stage` → `main` pull request would conflict.
@@ -24,8 +24,8 @@ feat/… ──PR (squash)──▶ stage ──PR (merge commit)──▶ main 
 
 | When | Workflow | Result |
 | --- | --- | --- |
-| Any pull request | `CI` (`.github/workflows/ci.yml`) | Tests run. The packaged extension `chatgpt-export-<version>.zip` is attached to the run as an artifact (30 days). If the PR sets a new version, CI also checks that `CHANGELOG.md` has a section for it. A pull request into `main` from any branch but `stage` fails the `flow` job. |
-| Merge (push) to `stage` | `CI`, same workflow | Tests and the zip artifact. No release. |
+| Any pull request | `CI` (`.github/workflows/ci.yml`) | Tests run. The packaged extension `chatgpt-export-<version>.zip` is attached to the run as an artifact (30 days). It runs again when the title, the text or the target changes, so a pull request pointed at `main` later has to pass `flow` too. If the PR sets a new version, CI also checks that `CHANGELOG.md` has a section for it. A pull request into `main` from any branch but `stage` fails the `flow` job. |
+| Merge (push) to `stage` | none | The pull request was tested. The next pull request tests the combined changes, at the latest the one into `main`. |
 | Merge (push) to `main` | `CI`, same workflow | Tests and the zip artifact. If the `package.json` version has no published release yet, the `release` job then drafts release `vX.Y.Z` for the merged commit: that version's `CHANGELOG.md` section as notes, the tested zip and `SHA256SUMS.txt`. |
 | Merge (push) to `main`, public repository only | `Pages` (`.github/workflows/pages.yml`) | Builds the site with `tools/demo-site.js` (landing page, interactive side panel, the demo chat's export, and `privacy.html`, the Store's privacy policy URL) and deploys it to GitHub Pages. Skipped while the repository is private. |
 | An admin clicks **Publish release** on the draft | none | GitHub creates tag `vX.Y.Z` on the merged commit and the release goes live. |
@@ -63,8 +63,8 @@ the latest release.
 
 ## Cutting a release
 
-When `stage` holds everything for the release and has been tried in Chrome (the zip from the
-latest CI run on `stage`, or `npm run build` on a `stage` checkout):
+When `stage` holds everything for the release and has been tried in Chrome (`npm run build` on a
+`stage` checkout, or the zip from the CI run on the pull request of step 3, before its merge):
 
 1. Open a small pull request into `stage` with the version bump:
    - in `CHANGELOG.md`, move the entries under `## Unreleased` into a new section,

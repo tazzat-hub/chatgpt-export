@@ -40,6 +40,7 @@
     ]
   },
   "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'; frame-src 'self'; connect-src 'self' https://chatgpt.com https://images.openai.com https://*.oaiusercontent.com",
     "sandbox": "sandbox allow-scripts; default-src 'none'; script-src 'self' 'unsafe-eval'; connect-src 'none'; form-action 'none'; base-uri 'none'"
   },
   "icons": {

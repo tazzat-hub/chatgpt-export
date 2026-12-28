@@ -2,7 +2,7 @@ name: CI
 
 # Branch flow: feature branch -> pull request into stage -> pull request stage -> main -> release.
 #
-# Every push to main or stage and every pull request: tests and packages the extension. The
+# Every pull request and every push to main: tests and packages the extension. The
 # packaged extension (chatgpt-export-<version>.zip, ready for "Load unpacked") is kept as a run
 # artifact. A pull request into main must come from this repository's stage branch.
 #
@@ -13,8 +13,10 @@ name: CI
 
 on:
   push:
-    branches: [main, stage]
+    branches: [main]
+  # edited: a pull request pointed at main later must pass flow too.
   pull_request:
+    types: [opened, synchronize, reopened, edited]
 
 permissions:
   contents: read
@@ -25,6 +27,8 @@ concurrency:
 
 jobs:
   flow:
+    # Another name elsewhere: GitHub counts a skipped job as passed, and it must not stand in for a red one.
+    name: ${{ github.base_ref == 'main' && 'flow' || 'flow (not into main)' }}
     if: github.event_name == 'pull_request' && github.base_ref == 'main'
     runs-on: ubuntu-latest
     timeout-minutes: 2
@@ -50,7 +54,7 @@ jobs:
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
 
       - name: Version

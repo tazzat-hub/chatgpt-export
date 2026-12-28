@@ -6,6 +6,8 @@ and match `package.json`. Release process: [docs/RELEASING.md](docs/RELEASING.md
 ## Unreleased
 
 - New GitHub Pages site: a landing page in Chat Archive's own style (light and dark), with the real side panel running on an invented chat. Pick a scenario (preparing, ready, rate limited, a missing file, signed out, export from a file, privacy) or click through; Prepare export builds the actual export in the browser and Save as .zip downloads it. The demo chat's `chat.html`, `chat.md` and `conversation.json` keep their URLs.
+- Privacy texts corrected (PRIVACY.md, README, the site and the panel's note). An export can load pictures from the web, and cards, sliders and forms that GPT wrote run in `chat.html` itself, not in a sandboxed frame. Open only exports of chats you trust. They also name the session token that the extension reads in the ChatGPT tab.
+- The side panel now has a policy of its own: it can ask only chatgpt.com and OpenAI's file servers, and code that GPT wrote can't open a website from the extension's sandbox. Before, a chat with a picture from another website made the panel ask that server for it.
 
 ## 0.3.0 — 2026-12-13
 

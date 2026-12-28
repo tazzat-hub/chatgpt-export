@@ -154,10 +154,10 @@
     </div>
     <div class="grid two">
       <ul class="checks card">
-        <li>{{icon:check}}<span><strong>No servers.</strong> It only talks to chatgpt.com and OpenAI's file servers, to read the chat with your login and download its files. It uploads nothing, and Chrome blocks it from every other website.</span></li>
+        <li>{{icon:check}}<span><strong>No servers.</strong> It only talks to chatgpt.com and OpenAI's file servers, to read the chat with your login and download its files. It uploads nothing, and Chrome lets it read from no other website.</span></li>
         <li>{{icon:check}}<span><strong>No tracking.</strong> No account, no analytics, no error reporting.</span></li>
         <li>{{icon:check}}<span><strong>Local only.</strong> Exports are written only to your disk, where you choose.</span></li>
-        <li>{{icon:check}}<span><strong>Isolated model code.</strong> Code GPT wrote runs only in an isolated page with no network, and in sandboxed frames in the export.</span></li>
+        <li>{{icon:check}}<span><strong>Code GPT wrote.</strong> The extension runs it in an isolated page. In the export, HTML apps run in sandboxed frames; cards, sliders and forms run in the page itself, so open only exports of chats you trust.</span></li>
       </ul>
       <div class="stack">
         <div class="note">

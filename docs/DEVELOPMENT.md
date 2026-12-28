@@ -6,7 +6,7 @@ over time: [MAINTENANCE.md](MAINTENANCE.md).
 
 ## Setup
 
-Needs Node 22 (what CI uses) and npm.
+Needs Node 24 (what CI uses) and npm.
 
 ```sh
 npm install
@@ -111,9 +111,10 @@ chats by hand:
   UI, broken images, network requests), `node spike/md-audit.js <chatFolder>...` (leftover ChatGPT
   tags, broken links in `chat.md`), `node spike/math-mermaid-audit.js <chatFolder>...` (diagrams
   drawn, math spans).
-- **CLI on a saved payload:** `npm run export -- <outDir> <raw.json>`, where `raw.json` is
+- **CLI on a saved payload of your own:** `npm run export -- <outDir> <raw.json>`, where `raw.json` is
   `{ "<conversationId>": { "body": <conversation.json of an export> } }`. Fast for iterating on
-  `core/` and `renderer/` without the browser; files are not downloaded.
+  `core/` and `renderer/` without the browser; files are not downloaded. Never on a chat from
+  somebody else (Rules, below).
 
 Keep `<workDir>`, cookies and exported chats **outside the repository**. They contain private chat
 data and a session that can act as you.
@@ -121,13 +122,17 @@ data and a session that can act as you.
 ## Rules
 
 - **No real chat data in the repo**: not in fixtures, screenshots, tests, commit messages or issues.
-- **Model code runs only in sandboxes:** the extension's `sandbox.html`, Node `vm` in the CLI, and
-  sandboxed iframes in `chat.html`. Never in the content script or the side panel page. The
-  manifest's `content_security_policy.sandbox` lets `sandbox.html` run only its packaged scripts
-  plus `eval`/`new Function`, and blocks every fetch, image, frame and form: the export core needs
-  no network there.
-- **`chat.html` works offline:** no network requests; every library it needs is inlined or shipped
-  next to it.
+- **Never run `npm run export` or anything in `spike/` on a chat from somebody else.** They run the
+  chat's code in Node with all your rights: `vm` is no sandbox.
+  Read such a file as text and build an invented example.
+- **Model code never runs in the content script or the side panel page.** It runs in the
+  extension's `sandbox.html` and in the export. The manifest's `content_security_policy.sandbox`
+  lets `sandbox.html` run only its packaged scripts plus `eval`/`new Function`, and blocks every
+  fetch, image, frame and form: the export core needs no network there. In `chat.html`, HTML apps
+  run in sandboxed iframes; cards, sliders and forms run in the page itself, next to the chat. An
+  app's own file, `ui/NNN-app-N.html`, runs without a frame when somebody opens it.
+- **`chat.html` works offline:** every library it needs is inlined or shipped next to it, and the
+  viewer contacts nothing by itself. Pictures from the web and code GPT wrote can (PRIVACY.md).
 - **No data leaves the computer:** the extension contacts only chatgpt.com and OpenAI's file
   servers (the manifest's host permissions; don't add hosts); no analytics, telemetry or error
   reporting. What users are promised is
@@ -140,8 +145,8 @@ data and a session that can act as you.
 ## Workflow
 
 - Branch from `stage` and open a pull request into `stage`; CI must be green to merge (squash).
-- Try the combined changes from `stage` before a release: the zip artifact of the latest CI run on
-  `stage`, or `npm run build` on a `stage` checkout.
+- Try the combined changes from `stage` before a release: the zip artifact of the CI run on the
+  pull request `stage` → `main`, or `npm run build` on a `stage` checkout.
 - A release is a pull request `stage` → `main`, merged with a merge commit. CI fails pull requests
   into `main` from any other branch. `main` can't be force-pushed or deleted (repository ruleset). Details:
   [RELEASING.md](RELEASING.md).

@@ -99,9 +99,9 @@ chatgpt.com host permission.
 **Remote code** Select **Yes, I am using remote code.** (Owner's decision, policy checked
 2026-12-13: Chrome's MV3 rules exempt code run in contexts isolated from extension APIs, such as
 sandboxed pages, but list `eval()` of a string from a remote source as remote code, so the
-extension declares it.) Justification (477 of 1000 characters):
+extension declares it.) Justification (490 of 1000 characters):
 
-> Only inside sandbox.html, a page declared in the manifest's "sandbox" key (unique origin, no extension APIs, no access to cookies or storage, and a Content Security Policy that blocks all network requests), the extension evaluates the interactive UI code that ChatGPT generated in the user's own conversation, solely to render it into the export (chat.html, chat.md). No code is downloaded from a developer-controlled server; all of the extension's own logic is in the package.
+> Only inside sandbox.html, a page declared in the manifest's "sandbox" key (unique origin, no extension APIs, no access to cookies or storage, and a Content Security Policy that blocks fetches, images, frames and forms), the extension evaluates the interactive UI code that ChatGPT generated in the user's own conversation, solely to render it into the export (chat.html, chat.md). No code is downloaded from a developer-controlled server; all of the extension's own logic is in the package.
 
 Background: to outline that code for chat.md and draw its SVG, the export core runs it with
 `new Function` in `sandbox.html`, never in the panel or the content script. The manifest's
@@ -116,10 +116,11 @@ chat content to build the export. Conservative answer, to confirm with the owner
 - **Personal communications** for the messages of the chat being exported (read from chatgpt.com,
   written only to the user's export).
 - **Website content** for the chat's files, images and the recent-chats list shown in the panel.
+- **Authentication information**: in the ChatGPT tab the extension reads the session token that
+  ChatGPT gives its own page, sends it only to chatgpt.com and never stores it.
 
-Not collected: personally identifiable information, health, financial, authentication
-information (the extension uses the browser's existing ChatGPT login and never reads cookies or
-tokens), location, web history, user activity.
+Not collected: personally identifiable information, health, financial, location, web history, user
+activity. The extension never reads cookies.
 
 Certify the three statements (no sale to third parties, no use unrelated to the single purpose,
 no use for creditworthiness or lending): all true for this extension, see [PRIVACY.md](PRIVACY.md).
@@ -153,7 +154,7 @@ Things the reviewer may ask about, answered in [PRIVACY.md](PRIVACY.md): the req
 the hosts above; downloads of generated files send the header `x-openai-web-frontend:
 codex_webview`, the same fixed value ChatGPT's own page sends, holding nothing about the user.
 Remote code: only inside the sandbox page `sandbox.html` (unique origin, no extension APIs, no
-cookies or storage, no network), the extension evaluates the interactive UI code ChatGPT generated
+cookies or storage, a policy that blocks fetches, images, frames and forms), the extension evaluates the interactive UI code ChatGPT generated
 in the user's own chat, solely to render it into the export. The demo chat of step 5 has such a
 budget card. No code comes from a developer-controlled server; all extension logic is in the
 package.

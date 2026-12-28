@@ -162,16 +162,17 @@ Everything happens on your computer. Full details: the [privacy policy](https://
 
 - **No servers.** The extension has no backend. It only talks to chatgpt.com and OpenAI's file servers,
   and only to download: the chat (with your existing login) and its files and images. It uploads
-  nothing, and Chrome blocks it from every other website.
+  nothing, and Chrome lets it read from no other website.
 - **Generated-file header.** To download files GPT generated, its requests carry the header
   `x-openai-web-frontend: codex_webview`, the same value ChatGPT's own page sends; without it
   ChatGPT refuses those downloads. It identifies no one and carries no data.
 - **No tracking.** No account, no analytics, no error reporting.
 - **Local only.** Exports are written only to your disk, where you choose.
-- **Offline export.** `chat.html` contacts nothing by itself; only links you click and HTML apps
-  GPT wrote that load web content use the network.
-- **Isolated model code.** Code that GPT wrote runs only in an isolated extension page (no cookies,
-  no extension access, no network) and, in the export, in sandboxed frames.
+- **Offline export.** The viewer in `chat.html` contacts nothing by itself. Links you click,
+  pictures that live on the web and code GPT wrote can use the network.
+- **Code GPT wrote.** In the extension it runs in an isolated page without cookies or extension
+  access. In the export, HTML apps run in sandboxed frames, but cards, sliders and forms run in the
+  page itself, next to the chat. Open only exports of chats you trust.
 
 ## Develop
 
