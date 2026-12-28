@@ -27,6 +27,8 @@ concurrency:
 
 jobs:
   flow:
+    # Another name elsewhere: GitHub counts a skipped job as passed, and it must not stand in for a red one.
+    name: ${{ github.base_ref == 'main' && 'flow' || 'flow (not into main)' }}
     if: github.event_name == 'pull_request' && github.base_ref == 'main'
     runs-on: ubuntu-latest
     timeout-minutes: 2

@@ -123,7 +123,7 @@ data and a session that can act as you.
 
 - **No real chat data in the repo**: not in fixtures, screenshots, tests, commit messages or issues.
 - **Never run `npm run export` or anything in `spike/` on a chat from somebody else.** They run the
-  chat's code in Node with all your rights: `vm` is no sandbox, and some scripts don't even use it.
+  chat's code in Node with all your rights: `vm` is no sandbox.
   Read such a file as text and build an invented example.
 - **Model code never runs in the content script or the side panel page.** It runs in the
   extension's `sandbox.html` and in the export. The manifest's `content_security_policy.sandbox`

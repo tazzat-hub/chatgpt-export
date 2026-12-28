@@ -116,10 +116,11 @@ chat content to build the export. Conservative answer, to confirm with the owner
 - **Personal communications** for the messages of the chat being exported (read from chatgpt.com,
   written only to the user's export).
 - **Website content** for the chat's files, images and the recent-chats list shown in the panel.
+- **Authentication information**: in the ChatGPT tab the extension reads the session token that
+  ChatGPT gives its own page, sends it only to chatgpt.com and never stores it.
 
-Not collected: personally identifiable information, health, financial, authentication
-information (the extension uses the browser's existing ChatGPT login and never reads cookies or
-tokens), location, web history, user activity.
+Not collected: personally identifiable information, health, financial, location, web history, user
+activity. The extension never reads cookies.
 
 Certify the three statements (no sale to third parties, no use unrelated to the single purpose,
 no use for creditworthiness or lending): all true for this extension, see [PRIVACY.md](PRIVACY.md).
