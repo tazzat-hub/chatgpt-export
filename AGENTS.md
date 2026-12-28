@@ -15,9 +15,14 @@ people, `chat.md` for coding agents. Read these before changing anything:
   stay outside the checkout.
 - **Never print or commit credentials.** That includes session cookies and bearer tokens used by
   `tools/test-extension.js online`.
-- **Model-generated code runs only in sandboxes:** the extension's `sandbox.html`, Node `vm` in
-  the CLI, and sandboxed iframes in `chat.html`.
-- **`chat.html` makes no network requests.**
+- **Never run `npm run export` or anything in `spike/` on a chat from somebody else.** They run the
+  chat's code on this computer with all your rights: Node's `vm` is no sandbox. Read such a file
+  as text and build an invented example.
+- **Model-generated code never runs in the side panel or the content script:** only in the
+  extension's `sandbox.html` and in the export. In `chat.html`, HTML apps run in sandboxed
+  iframes; cards, sliders and forms run in the page itself.
+- **`chat.html` must not contact anything by itself.** Known exceptions, named in
+  [docs/PRIVACY.md](docs/PRIVACY.md): pictures from the web and code GPT wrote. Add no others.
 - **No data leaves the computer.** The extension contacts only chatgpt.com and OpenAI's
   file servers (`images.openai.com`, `*.oaiusercontent.com`), the hosts in the manifest. No
   analytics, telemetry, error reporting or other servers; no new host permissions. A change that

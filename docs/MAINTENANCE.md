@@ -20,9 +20,14 @@ chats").
 
 ## When ChatGPT changes its format
 
-1. **Get the payload.** Export the affected chat (or ask the reporter for the panel's
-   **Copy error details** and the chat's `conversation.json`). Keep it outside the repo.
-2. **Reproduce without the browser:** `npm run export -- <outDir> <raw.json>`, then
+1. **Get the payload.** Export a chat **of your own** that shows the fault, and keep it outside the
+   repo. From a reporter, ask for the panel's **Copy error details** and a description.
+   **Never run `npm run export` or anything in `spike/` on a chat from somebody else:** they run the
+   chat's code on your computer with all your rights, and Node's `vm` is no sandbox. If a reporter
+   sends a `conversation.json`, read it as text, build an invented example of the same shape
+   (step 4) and go on with that.
+2. **Reproduce without the browser,** with your own chat or the invented one:
+   `npm run export -- <outDir> <raw.json>`, then
    `node tools/check-html.js <outDir>/<chat>` and `node spike/md-audit.js <outDir>/<chat>`.
 3. **Find what changed.** The `spike/` scripts take a `raw.json` and print parts of it:
    `overview.js` (one line per message), `genui.js` (UI markup), `check-split.js` (markup leaking
@@ -91,22 +96,22 @@ pull requests, so nobody, admins included, can push directly to `main` or `stage
 rulesets (`*-required-pr-and-ci`) have no bypass at all. A member without admin rights needs the
 maintainer to merge their pull requests; they can never merge into `stage` or `main` themselves.
 
-`tazzat-hub` is on GitHub's free plan, which enforces rulesets only on public repositories. While
-the repository is private the files are the plan, not enforced; they are applied when it goes
-public (RELEASING.md, "Making the repository public"). The `flow` check runs either way.
+`tazzat-hub` is on GitHub's free plan, which enforces rulesets only on public repositories. This
+one is public, so they are applied.
 
 Project rules that no setting enforces:
 
 - **Actions are pinned to full commit SHAs.** To update an action, resolve the new tag with
   `gh api repos/<owner>/<action>/commits/<tag> -q .sha` and keep the version in the comment
-  (`# v7.0.1`). Dependabot (`.github/dependabot.yml`) proposes these updates weekly as pull
-  requests into `stage`.
+  (`# v7.0.1`). Nothing proposes these updates: look when CI warns about an old action. Security
+  updates of packages come as pull requests from Dependabot against `main`, where `flow` stops
+  them: make the same change in `stage`.
 
 CI artifacts (the zip of each run) expire after 30 days; releases are permanent.
 
 ## Repository status and open decisions
 
-- The repository is **private** in `tazzat-hub`, licensed under **Apache-2.0**. Its history was
+- The repository is **public** in `tazzat-hub`, licensed under **Apache-2.0**. Its history was
   rewritten so that every commit carries a GitHub no-reply address. The earlier private repository
   `Tazzat-Lab/chatgpt-export` keeps the original history.
 - **Settled:**

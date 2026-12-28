@@ -42,11 +42,20 @@ There are no cookies, no sync storage and no copies of your chats in the extensi
 ## The exported chat.html
 
 `chat.html` works offline: its viewer, styles and libraries are inside the file, and the files
-of the chat sit next to it. It contacts nothing by itself. It reaches the network only when:
+of the chat sit next to it. The viewer contacts nothing by itself. The network is used when:
 
 - you click a link in the chat (it opens in a new tab);
-- an HTML app GPT wrote in that chat loads something from the web itself. Such apps run in a
-  sandboxed frame with no access to the page, your files or the extension.
+- the chat shows a picture that lives on the web and wasn't downloaded into the export: your
+  browser loads it from there when you open the file, and that server sees the request;
+- code GPT wrote in that chat contacts the web itself.
+
+That code runs in two ways. HTML apps run in a sandboxed frame with no access to the page, your
+files or the extension. Interactive elements, such as cards, sliders and forms, run in the page
+itself and could read the chat shown there. An app is also saved as a file of its own,
+`ui/NNN-app-N.html`; opened directly, it runs without the frame.
+
+**So open only exports of chats you trust.** A chat that somebody sent you can hold code that they
+wrote.
 
 ## Permissions
 
@@ -56,8 +65,9 @@ of the chat sit next to it. It contacts nothing by itself. It reaches the networ
 | `scripting` | Adds the reader to ChatGPT tabs that were open before the extension was installed. |
 | chatgpt.com, `images.openai.com`, `*.oaiusercontent.com` | Reads the chat and downloads its files, as listed above. |
 
-Code that GPT wrote runs only in an isolated extension page (no cookies, no extension access, no
-network) and, in `chat.html`, in sandboxed frames. For the Chrome Web Store this counts as remote
+In the extension, code that GPT wrote runs only in an isolated page: no cookies, no extension
+access, and a policy that blocks fetches, pictures, frames and forms. How it runs in the exported
+file is described [above](#the-exported-chathtml). For the Chrome Web Store this counts as remote
 code: inside the sandbox page `sandbox.html` the extension evaluates the interactive UI code
 ChatGPT generated in your own chat, only to render it into the export; no code is downloaded from
 a server of ours, and all of the extension's own logic is in its package.

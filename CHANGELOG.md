@@ -6,6 +6,7 @@ and match `package.json`. Release process: [docs/RELEASING.md](docs/RELEASING.md
 ## Unreleased
 
 - New GitHub Pages site: a landing page in Chat Archive's own style (light and dark), with the real side panel running on an invented chat. Pick a scenario (preparing, ready, rate limited, a missing file, signed out, export from a file, privacy) or click through; Prepare export builds the actual export in the browser and Save as .zip downloads it. The demo chat's `chat.html`, `chat.md` and `conversation.json` keep their URLs.
+- Privacy texts corrected (PRIVACY.md, README, the site and the panel's note). An export can load pictures from the web, and cards, sliders and forms that GPT wrote run in `chat.html` itself, not in a sandboxed frame. Open only exports of chats you trust.
 
 ## 0.3.0 — 2026-12-13
 
